@@ -44,7 +44,7 @@ class lexer final {
             _m_x++;
             _m_fsm.advance();
         }
-        return create_token(type::TK_NUMBER);
+        return create_token(type::TK_FLOATING_POINT);
     };
 
     token lex_number() {
@@ -55,12 +55,14 @@ class lexer final {
         if (_m_fsm.peek() == '.') {
             _m_x++;
             _m_fsm.advance();
+            while (std::isdigit(_m_fsm.peek())) {
+                _m_x++;
+                _m_fsm.advance();
+            }
+            return create_token(type::TK_FLOATING_POINT);
         }
-        while (std::isdigit(_m_fsm.peek())) {
-            _m_x++;
-            _m_fsm.advance();
-        }
-        return create_token(type::TK_NUMBER);
+
+        return create_token(type::TK_INTEGER);
     }
 
     token lex_string_lit() {
@@ -79,7 +81,7 @@ class lexer final {
     token lex_rest(const char c) {
         if (std::isdigit(c)) {
             return lex_number();
-        } else if (std::isalpha(c) || _m_fsm.peek() == '_') {
+        } else if (std::isalpha(c) || c == '_') {
             while (std::isalnum(_m_fsm.peek()) || _m_fsm.peek() == '_') {
                 _m_x++;
                 _m_fsm.advance();
@@ -158,12 +160,6 @@ class lexer final {
                     _m_x++;
                     _m_fsm.advance();
                     return create_token(type::TK_MINUS_EQ);
-                }
-                if (std::isdigit(_m_fsm.peek())) return lex_number();
-                if (_m_fsm.peek() == '.') {
-                    _m_fsm.advance();
-                    _m_x++;
-                    return lex_partial_number();
                 }
 
                 return create_token(type::TK_MINUS);

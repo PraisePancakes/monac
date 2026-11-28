@@ -232,14 +232,14 @@ TEST_CASE("Token matching: sequence with different token types") {
     std::array source{
         make_token(token_type::TK_IDENTIFIER, "count"),
         make_token(token_type::TK_EQ),
-        make_token(token_type::TK_NUMBER, "42"),
+        make_token(token_type::TK_INTEGER, "42"),
         make_token(token_type::TK_SEMI)};
 
     worm_machine<std::array<token, 4>> wm{source};
 
     auto identifier = make_token(token_type::TK_IDENTIFIER);
     auto equal = make_token(token_type::TK_EQ);
-    auto number = make_token(token_type::TK_NUMBER);
+    auto number = make_token(token_type::TK_INTEGER);
     auto semicolon = make_token(token_type::TK_SEMI);
 
     auto result = wm.match(

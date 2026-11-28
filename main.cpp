@@ -42,6 +42,8 @@ bool mx_atomic_process(const std::vector<std::filesystem::path>& to_process, Pro
 };
 
 int main(int argc, char** argv) {
+    int x = 4;
+
     if (argc < 2) {
         glob::log(glob::log_info::LOG_TYPE::FATAL, "No arguments passed to parse: try `monac --help` for more.", std::cerr);
         return EXIT_FAILURE;

@@ -11,7 +11,9 @@ namespace monac::semantic {
     X(literal)         \
     X(variable)        \
     X(binary)          \
-    X(unary)           \
+    X(prefix_unary)    \
+    X(postfix_unary)   \
+    X(group)           \
     X(call)
 
 #define X(t) struct t;
@@ -47,7 +49,12 @@ struct literal {
 struct variable {
     std::string ident;
 };
-struct unary {
+struct postfix_unary {
+    token op;
+    expr_t rhs;
+};
+
+struct prefix_unary {
     token op;
     expr_t rhs;
 };
@@ -58,6 +65,10 @@ struct binary {
 };
 
 struct expr {
+    expr_t expression;
+};
+
+struct group {
     expr_t expression;
 };
 

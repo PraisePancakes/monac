@@ -2,40 +2,42 @@
 #define TOKENS_HPP
 #include <iostream>
 namespace monac::semantic {
-#define TOKEN_TABLE               \
-    TOKEN(TK_SEMI, ';')           \
-    TOKEN(TK_DOT, '.')            \
-    TOKEN(TK_COLON, ':')          \
-    TOKEN(TK_COMMA, ',')          \
-    TOKEN(TK_SLASH, '/')          \
-    TOKEN(TK_MINUS, '-')          \
-    TOKEN(TK_PLUS, '+')           \
-    TOKEN(TK_STAR, '*')           \
-    TOKEN(TK_LPAREN, '(')         \
-    TOKEN(TK_RPAREN, ')')         \
-    TOKEN(TK_LBRACE, '[')         \
-    TOKEN(TK_RBRACE, ']')         \
-    TOKEN(TK_LCURL, '{')          \
-    TOKEN(TK_RCURL, '}')          \
-    TOKEN(TK_EQ, '=')             \
-    TOKEN(TK_DOLLA, '$')          \
-    TOKEN(TK_LT, '<')             \
-    TOKEN(TK_GT, '>')             \
-    TOKEN(TK_BANG, '!')           \
-    TOKEN(TK_LTE, 0x80)           \
-    TOKEN(TK_GTE, 0x81)           \
-    TOKEN(TK_EQUALITY, 0x82)      \
-    TOKEN(TK_IDENTIFIER, 0x83)    \
-    TOKEN(TK_NUMBER, 0x84)        \
-    TOKEN(TK_RESERVED, 0x85)      \
-    TOKEN(TK_RESERVED_TYPE, 0x86) \
-    TOKEN(TK_STRING_LIT, 0x87)    \
-    TOKEN(TK_DEC, 0x88)           \
-    TOKEN(TK_INC, 0x89)           \
-    TOKEN(TK_PLUS_EQ, 0x8A)       \
-    TOKEN(TK_MINUS_EQ, 0x8B)      \
-    TOKEN(TK_STAR_EQ, 0x8C)       \
-    TOKEN(TK_BANG_EQ, 0x8D)       \
+
+#define TOKEN_TABLE                \
+    TOKEN(TK_SEMI, ';')            \
+    TOKEN(TK_DOT, '.')             \
+    TOKEN(TK_COLON, ':')           \
+    TOKEN(TK_COMMA, ',')           \
+    TOKEN(TK_SLASH, '/')           \
+    TOKEN(TK_MINUS, '-')           \
+    TOKEN(TK_PLUS, '+')            \
+    TOKEN(TK_STAR, '*')            \
+    TOKEN(TK_LPAREN, '(')          \
+    TOKEN(TK_RPAREN, ')')          \
+    TOKEN(TK_LBRACE, '[')          \
+    TOKEN(TK_RBRACE, ']')          \
+    TOKEN(TK_LCURL, '{')           \
+    TOKEN(TK_RCURL, '}')           \
+    TOKEN(TK_EQ, '=')              \
+    TOKEN(TK_DOLLA, '$')           \
+    TOKEN(TK_LT, '<')              \
+    TOKEN(TK_GT, '>')              \
+    TOKEN(TK_BANG, '!')            \
+    TOKEN(TK_LTE, 0x80)            \
+    TOKEN(TK_GTE, 0x81)            \
+    TOKEN(TK_EQUALITY, 0x82)       \
+    TOKEN(TK_IDENTIFIER, 0x83)     \
+    TOKEN(TK_INTEGER, 0x84)        \
+    TOKEN(TK_RESERVED, 0x85)       \
+    TOKEN(TK_RESERVED_TYPE, 0x86)  \
+    TOKEN(TK_STRING_LIT, 0x87)     \
+    TOKEN(TK_DEC, 0x88)            \
+    TOKEN(TK_INC, 0x89)            \
+    TOKEN(TK_PLUS_EQ, 0x8A)        \
+    TOKEN(TK_MINUS_EQ, 0x8B)       \
+    TOKEN(TK_STAR_EQ, 0x8C)        \
+    TOKEN(TK_BANG_EQ, 0x8D)        \
+    TOKEN(TK_FLOATING_POINT, 0x8E) \
     TOKEN(TK_UNKNOWN, 0xFF)
 
 struct token {
