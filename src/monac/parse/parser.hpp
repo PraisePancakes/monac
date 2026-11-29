@@ -31,10 +31,10 @@ class parser final {
     };
 
     expr_t pofx_unary() {
-        auto rhs = lit();
+        auto lhs = lit();
         auto op = _m_fsm.match_any("expected unary operator", tk_t::TK_INC, tk_t::TK_DEC);
-        if (op) return _m_arenas.make<postfix_unary>(op.value(), rhs);
-        return rhs;
+        if (op) return _m_arenas.make<postfix_unary>(op.value(), lhs);
+        return lhs;
     }
 
     expr_t prfx_unary() {
@@ -56,9 +56,6 @@ class parser final {
         return lhs;
     };
     // 1
-    expr_t expr() {
-
-    };
 
    public:
     parser(const std::vector<token>& tokens) : _m_arenas{}, _m_tokens{tokens}, _m_fsm{_m_tokens} {};
@@ -69,6 +66,10 @@ class parser final {
     parser& operator=(const parser&) = default;
     parser() = delete;
     ~parser() = default;
+
+    expr_t expr() {
+        return term();
+    };
 };
 };  // namespace monac::semantic
 

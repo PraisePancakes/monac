@@ -51,7 +51,7 @@ struct variable {
 };
 struct postfix_unary {
     token op;
-    expr_t rhs;
+    expr_t lhs;
 };
 
 struct prefix_unary {

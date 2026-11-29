@@ -10,10 +10,10 @@
 #include "src/monac/parse/parser.hpp"
 #include "src/monac/prep/normalizer.hpp"
 #include "src/monac/prep/prep.hpp"
+#include "src/monac/printer/ast.hpp"
 #include "src/monac/printer/formats.hpp"
 #include "src/utils/directory_manager.hpp"
 using namespace cli;
-#define X(a, b) a + b
 template <typename ProcessCallback_>
 bool mx_atomic_process(const std::vector<std::filesystem::path>& to_process, ProcessCallback_&& callback) {
     for (const auto& path : to_process) {
@@ -64,7 +64,7 @@ int main(int argc, char** argv) {
             std::cout << i << std::endl;
         }
 #endif
-        if (cli.is_set_or(args::CLI_FLAGS::FLAG_PREP, args::CLI_FLAGS::FLAG_NORM, args::CLI_FLAGS::FLAG_LEX)) {
+        if (cli.is_set_or(args::CLI_FLAGS::FLAG_PREP, args::CLI_FLAGS::FLAG_NORM, args::CLI_FLAGS::FLAG_LEX, args::CLI_FLAGS::FLAG_AST)) {
             return mx_atomic_process(cli_info.all_paths, [&](std::stringstream& ss, const std::filesystem::path path) {
                 const std::string io_error = std::format("Error opening file for I/O: {}\n", cli_info.output.c_str());
 
@@ -74,14 +74,20 @@ int main(int argc, char** argv) {
                 if (cli.is_set(args::CLI_FLAGS::FLAG_NORM)) {
                     out_stream << std::format("Normalized {} with contents:\n{}\n\n", path.c_str(), normalized);
                 }
-                if (cli.is_set_or(args::CLI_FLAGS::FLAG_PREP, args::CLI_FLAGS::FLAG_LEX)) {
+                if (cli.is_set_or(args::CLI_FLAGS::FLAG_PREP, args::CLI_FLAGS::FLAG_LEX, args::CLI_FLAGS::FLAG_AST)) {
                     monac::prep::preprocessor prep{normalized};
                     auto prep_info = prep.process();
                     out_stream << std::format("Preprocess {} with contents:\n{}\n\n", path.c_str(), prep_info);
                     if (cli.is_set(args::CLI_FLAGS::FLAG_LEX)) {
-                        monac::semantic::lexer lexer{std::move(prep_info.expanded)};
+                        monac::semantic::lexer lexer{prep_info.expanded};
                         const auto tokens = lexer.lex();
                         out_stream << std::format("Lexer {} with contents:\n{}\n", path.c_str(), tokens);
+                    }
+                    if (cli.is_set(args::CLI_FLAGS::FLAG_AST)) {
+                        monac::semantic::lexer lexer{prep_info.expanded};
+                        const auto tokens = lexer.lex();
+                        monac::semantic::parser p{std::move(tokens)};
+                        out_stream << std::format("Parsed AST {} with contents:\n{}\n", path.c_str(), printer::ast_printer{}.as_string(p.expr()));
                     }
                 }
 

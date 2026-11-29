@@ -30,7 +30,8 @@ class cli_except final : public std::exception {
     X(FLAG_OUTPUT, "output", 'o', 1 << 2)   \
     X(FLAG_NORM, "norm", 'N', 1 << 5)       \
     X(FLAG_PREP, "prep", 'P', 1 << 6)       \
-    X(FLAG_LEX, "lex", 'l', 1 << 7)
+    X(FLAG_LEX, "lex", 'l', 1 << 7)         \
+    X(FLAG_AST, "ast", 'p', 1 << 8)
 
 class args final {
     using flag_t = std::uint32_t;
@@ -131,6 +132,10 @@ class args final {
 
     void parse_FLAG_LEX() {
         set_flag(CLI_FLAGS::FLAG_LEX);
+    }
+
+    void parse_FLAG_AST() {
+        set_flag(CLI_FLAGS::FLAG_AST);
     }
 
     void parse_command() {
