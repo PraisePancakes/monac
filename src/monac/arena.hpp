@@ -60,7 +60,6 @@ class arena final {
 
 class arena_list final {
     std::vector<_internal_memory_resource_::arena<>> _m_list;
-    std::size_t _m_current{0};
 
    public:
     arena_list() = default;
@@ -68,16 +67,12 @@ class arena_list final {
 
     template <typename T_, typename... Args_>
     T_* make(Args_&&... args) {
-        if (_m_list.empty()) {
-            _m_list.push_back(_internal_memory_resource_::arena<>{});
-            if (auto* ptr = _m_list[_m_current].make<T_>(std::forward<Args_>(args)...)) return ptr;
-        }
         constexpr std::size_t required = sizeof(T_) + alignof(T_) - 1;
         constexpr std::size_t capacity = required > ARENA_REGION_DEFAULT_CAPACITY ? required : ARENA_REGION_DEFAULT_CAPACITY;
-        // this is bad need to change so that we don't construct a new arena on every make but rather find a slot for this object to be placed in
-        // if no slots exist then we create a new arena with the default capacity
+        for (auto& a : _m_list)
+            if (auto* ptr = a.make<T_>(std::forward<Args_>(args)...))
+                return ptr;
         _m_list.emplace_back(capacity);
-        _m_current = _m_list.size() - 1;
         return _m_list.back().make<T_>(std::forward<Args_>(args)...);
     };
 };
