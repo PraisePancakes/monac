@@ -46,7 +46,7 @@ class parser final {
     };
     // 1
     expr_t expr() {
-        
+
     };
 
    public:

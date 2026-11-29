@@ -74,6 +74,8 @@ class arena_list final {
         }
         constexpr std::size_t required = sizeof(T_) + alignof(T_) - 1;
         constexpr std::size_t capacity = required > ARENA_REGION_DEFAULT_CAPACITY ? required : ARENA_REGION_DEFAULT_CAPACITY;
+        // this is bad need to change so that we don't construct a new arena on every make but rather find a slot for this object to be placed in
+        // if no slots exist then we create a new arena with the default capacity
         _m_list.emplace_back(capacity);
         _m_current = _m_list.size() - 1;
         return _m_list.back().make<T_>(std::forward<Args_>(args)...);
