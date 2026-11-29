@@ -38,6 +38,7 @@ namespace monac::semantic {
     TOKEN(TK_STAR_EQ, 0x8C)        \
     TOKEN(TK_BANG_EQ, 0x8D)        \
     TOKEN(TK_FLOATING_POINT, 0x8E) \
+    TOKEN(TK_CHAR_LIT, 0x8F)       \
     TOKEN(TK_UNKNOWN, 0xFF)
 
 struct token {

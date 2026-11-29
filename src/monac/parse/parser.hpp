@@ -11,12 +11,27 @@ class parser final {
     std::vector<token> _m_tokens;
     worm_machine<std::vector<token>> _m_fsm;
 
-    expr_t literal() {
-
+    expr_t lit() {
+        auto lit = _m_fsm.match_any("expected literal", tk_t::TK_IDENTIFIER, tk_t::TK_FLOATING_POINT, tk_t::TK_INTEGER);
+        if (!lit) throw std::runtime_error(std::format("{} at line {}:{}", lit.error(), _m_fsm.peek().location.y, _m_fsm.peek().location.x));
+        switch (lit.value().type) {
+            case tk_t::TK_IDENTIFIER:
+                return _m_arenas.make<variable>(lit.value().value);
+            case tk_t::TK_INTEGER:
+                return _m_arenas.make<literal>(std::stoi(lit.value().value));
+            case tk_t::TK_FLOATING_POINT:
+                return _m_arenas.make<literal>(std::stof(lit.value().value));
+            case tk_t::TK_STRING_LIT:
+            case tk_t::TK_CHAR_LIT:
+                return _m_arenas.make<literal>(lit.value().value);
+            default:
+                break;
+        }
+        throw std::runtime_error(std::format("unexpected literal type at line {}:{}", _m_fsm.peek().location.y, _m_fsm.peek().location.x));
     };
 
     expr_t pofx_unary() {
-        auto rhs = literal();
+        auto rhs = lit();
         auto op = _m_fsm.match_any("expected unary operator", tk_t::TK_INC, tk_t::TK_DEC);
         if (op) return _m_arenas.make<postfix_unary>(op.value(), rhs);
         return rhs;
@@ -28,12 +43,8 @@ class parser final {
         return pofx_unary();
     }
 
-    expr_t unary() {
-        return prfx_unary();
-    };
-
     expr_t factor() {
-        auto lhs = unary();
+        auto lhs = prfx_unary();
         auto op = _m_fsm.match_any("expected binary operator", tk_t::TK_STAR, tk_t::TK_SLASH);
         if (op) return _m_arenas.make<binary>(lhs, op.value(), expr());
         return lhs;

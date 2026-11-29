@@ -35,7 +35,7 @@ using stmt_t = std::variant<std::monostate
                                 STMT_NODE_LIST
 #undef S
                             >;
-using value_t = std::variant<std::string, float, int, double, bool, char, std::nullopt_t>;
+using value_t = std::variant<std::string, float, int, bool, char, std::nullopt_t>;
 using expr_t = std::variant<std::monostate
 #define X(t) , t*
                                 EXPR_NODE_LIST

@@ -78,6 +78,18 @@ class lexer final {
         return create_token(type::TK_STRING_LIT);
     };
 
+    token lex_char_lit() {
+        auto start_x = _m_x;
+        auto start_y = _m_y;
+        while (_m_fsm.peek() != '\'') {
+            if (_m_fsm.is_end()) throw lex_error("non terminated char literal, expected \' to close string", start_x, start_y);
+            _m_x++;
+            _m_fsm.advance();
+        }
+        _m_fsm.advance();
+        return create_token(type::TK_CHAR_LIT);
+    };
+
     token lex_rest(const char c) {
         if (std::isdigit(c)) {
             return lex_number();
@@ -95,6 +107,8 @@ class lexer final {
         switch (c) {
             case '\"':
                 return lex_string_lit();
+            case '\'':
+                return lex_char_lit();
             case ';':
                 return create_token(type::TK_SEMI);
             case ':':
