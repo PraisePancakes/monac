@@ -26,12 +26,12 @@ class ast_printer {
     };
     void visit_expr(const expr_t& node, int depth = 0) {
         std::visit(utils::overload{
-                       [this, depth](const literal* lit) {
+                       [this, depth](const literal_e* lit) {
                            append_line("<LITERAL_NODE>", depth);
                            visit_literal(lit->value, depth + 1);
                            append_line("</LITERAL_NODE>", depth);
                        },
-                       [this, depth](const binary* bin) {
+                       [this, depth](const binary_e* bin) {
                            append_line("<BINARY_NODE>", depth);
                            visit_expr(bin->lhs, depth + 1);
                            append_line("<OPERATOR>", depth + 1);
@@ -40,12 +40,12 @@ class ast_printer {
                            visit_expr(bin->rhs, depth + 1);
                            append_line("</BINARY_NODE>", depth);
                        },
-                       [this, depth](const variable* var) {
+                       [this, depth](const variable_e* var) {
                            append_line("<VARIABLE_NODE>", depth);
                            append_line(var->ident, depth + 1);
                            append_line("</VARIABLE_NODE>", depth);
                        },
-                       [this, depth](const postfix_unary* pfx) {
+                       [this, depth](const postfix_unary_e* pfx) {
                            append_line("<POSTFIX_UNARY_NODE>", depth);
                            visit_expr(pfx->lhs, depth + 1);
                            append_line("<OPERATOR>", depth);
@@ -53,7 +53,7 @@ class ast_printer {
                            append_line("</OPERATOR>", depth);
                            append_line("</POSTFIX_UNARY_NODE>", depth);
                        },
-                       [this, depth](const prefix_unary* pfx) {
+                       [this, depth](const prefix_unary_e* pfx) {
                            append_line("<PREFIX_UNARY_NODE>", depth);
                            append_line("<OPERATOR>", depth);
                            append_line(pfx->op.value, depth + 1);
@@ -61,14 +61,13 @@ class ast_printer {
                            visit_expr(pfx->rhs, depth + 1);
                            append_line("</PREFIX_UNARY_NODE>", depth);
                        },
-                       [this, depth](const expr* expr) {
-                           visit_expr(expr->expression, depth + 1);
-                       },
-                       [this](const call* call) {
+                       [this](const call_e* call) {
 
                        },
-                       [this](const group* group) {
-
+                       [this, depth](const group_e* group) {
+                           append_line("<GROUP_NODE>", depth);
+                           visit_expr(group->expression, depth + 1);
+                           append_line("</GROUP_NODE>", depth);
                        },
                        [](const std::monostate) {}},
                    node);

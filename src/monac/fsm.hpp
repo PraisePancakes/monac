@@ -104,9 +104,10 @@ class worm_machine final {
         this->_m_start = _m_end;
     };
 
-    std::expected<value_type, std::string> match(const std::string& error, const value_type& v) {
+    template <typename Arg>
+    std::expected<value_type, std::string> match(const std::string& error, Arg&& v) {
         if (is_end()) return std::unexpected(error);
-        if (v != peek()) return std::unexpected(error);
+        if (std::forward<Arg>(v) != peek()) return std::unexpected(error);
         return advance();
     };
 

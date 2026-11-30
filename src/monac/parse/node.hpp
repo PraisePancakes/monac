@@ -8,21 +8,21 @@
 namespace monac::semantic {
 
 #define EXPR_NODE_LIST \
-    X(literal)         \
-    X(variable)        \
-    X(binary)          \
-    X(prefix_unary)    \
-    X(postfix_unary)   \
-    X(group)           \
-    X(call)
+    X(literal_e)         \
+    X(variable_e)        \
+    X(binary_e)          \
+    X(prefix_unary_e)    \
+    X(postfix_unary_e)   \
+    X(group_e)           \
+    X(call_e)
 
 #define X(t) struct t;
 EXPR_NODE_LIST
 #undef X
 
 #define STMT_NODE_LIST \
-    S(function)        \
-    S(expr)            \
+    S(function_s)      \
+    S(expr_s)          \
     S(if_s)            \
     S(else_s)
 
@@ -42,39 +42,38 @@ using expr_t = std::variant<std::monostate
 #undef X
                             >;
 
-struct literal {
+struct literal_e {
     value_t value;
 };
 
-struct variable {
+struct variable_e {
     std::string ident;
 };
-struct postfix_unary {
+struct postfix_unary_e {
     token op;
     expr_t lhs;
 };
 
-struct prefix_unary {
+struct prefix_unary_e {
     token op;
     expr_t rhs;
 };
-struct binary {
+struct binary_e {
     expr_t lhs;
     token op;
     expr_t rhs;
 };
-
-struct expr {
+struct group_e {
     expr_t expression;
 };
 
-struct group {
-    expr_t expression;
-};
-
-struct call {
+struct call_e {
     std::string ident;
     std::vector<expr_t> args;
+};
+
+struct expr_s {
+    expr_t expression;
 };
 
 };  // namespace monac::semantic
