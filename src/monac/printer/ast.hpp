@@ -9,58 +9,60 @@ namespace printer {
 using namespace monac::semantic;
 class ast_printer {
     std::string _m_contents{""};
-    std::size_t _m_depth{0};
-    void visit_literal(const value_t& val) {
+    void append_line(std::string_view text, int depth) {
+        _m_contents.append(depth, ' ');
+        _m_contents.append(text);
+        _m_contents.append("\n");
+    }
+    void visit_literal(const value_t& val, int depth) {
         std::visit(utils::overload{
-                       [this](const std::nullopt_t v) {
-                           _m_contents.append("NULL\n");
+                       [this, depth](const std::nullopt_t v) {
+                           append_line("NULL", depth);
                        },
-                       [this](const auto& v) {
-                           _m_contents.append(std::format("{}\n", v));
+                       [this, depth](const auto& v) {
+                           append_line(std::format("{}", v), depth);
                        }},
                    val);
     };
-    void visit_expr(const expr_t& node) {
-        _m_depth++;
+    void visit_expr(const expr_t& node, int depth = 0) {
         std::visit(utils::overload{
-                       [this](const literal* lit) {
-                           if (!lit) return;
-                           _m_contents.append("\n<LITERAL_NODE>\n");
-                           visit_literal(lit->value);
-                           _m_contents.append("</LITERAL_NODE>");
+                       [this, depth](const literal* lit) {
+                           append_line("<LITERAL_NODE>", depth);
+                           visit_literal(lit->value, depth + 1);
+                           append_line("</LITERAL_NODE>", depth);
                        },
-                       [this](const binary* bin) {
-                           _m_contents.append("\n<BINARY_NODE>\n");
-                           visit_expr(bin->lhs);
-                           _m_contents.append("\n<OPERATOR>\n");
-                           _m_contents.append(bin->op.value);
-                           _m_contents.append("\n</OPERATOR>\n");
-                           visit_expr(bin->rhs);
-                           _m_contents.append("\n</BINARY_NODE>\n");
+                       [this, depth](const binary* bin) {
+                           append_line("<BINARY_NODE>", depth);
+                           visit_expr(bin->lhs, depth + 1);
+                           append_line("<OPERATOR>", depth + 1);
+                           append_line(bin->op.value, depth + 2);
+                           append_line("</OPERATOR>", depth + 1);
+                           visit_expr(bin->rhs, depth + 1);
+                           append_line("</BINARY_NODE>", depth);
                        },
-                       [this](const variable* var) {
-                           _m_contents.append("\n<VARIABLE_NODE>\n");
-                           _m_contents.append(var->ident);
-                           _m_contents.append("\n</VARIABLE_NODE>\n");
+                       [this, depth](const variable* var) {
+                           append_line("<VARIABLE_NODE>", depth);
+                           append_line(var->ident, depth + 1);
+                           append_line("</VARIABLE_NODE>", depth);
                        },
-                       [this](const postfix_unary* pfx) {
-                           _m_contents.append("\n<POSTFIX_UNARY_NODE>\n");
-                           visit_expr(pfx->lhs);
-                           _m_contents.append("\n<OPERATOR>\n");
-                           _m_contents.append(pfx->op.value);
-                           _m_contents.append("\n</OPERATOR>\n");
-                           _m_contents.append("\n</POSTFIX_UNARY_NODE>\n");
+                       [this, depth](const postfix_unary* pfx) {
+                           append_line("<POSTFIX_UNARY_NODE>", depth);
+                           visit_expr(pfx->lhs, depth + 1);
+                           append_line("<OPERATOR>", depth);
+                           append_line(pfx->op.value, depth + 1);
+                           append_line("</OPERATOR>", depth);
+                           append_line("</POSTFIX_UNARY_NODE>", depth);
                        },
-                       [this](const prefix_unary* pfx) {
-                           _m_contents.append("\n<PREFIX_UNARY_NODE>\n");
-                           _m_contents.append("\n<OPERATOR>\n");
-                           _m_contents.append(pfx->op.value);
-                           _m_contents.append("\n</OPERATOR>\n");
-                           visit_expr(pfx->rhs);
-                           _m_contents.append("\n</PREFIX_UNARY_NODE>\n");
+                       [this, depth](const prefix_unary* pfx) {
+                           append_line("<PREFIX_UNARY_NODE>", depth);
+                           append_line("<OPERATOR>", depth);
+                           append_line(pfx->op.value, depth + 1);
+                           append_line("</OPERATOR>", depth);
+                           visit_expr(pfx->rhs, depth + 1);
+                           append_line("</PREFIX_UNARY_NODE>", depth);
                        },
-                       [this](const expr* expr) {
-                           visit_expr(expr->expression);
+                       [this, depth](const expr* expr) {
+                           visit_expr(expr->expression, depth + 1);
                        },
                        [this](const call* call) {
 
@@ -70,7 +72,6 @@ class ast_printer {
                        },
                        [](const std::monostate) {}},
                    node);
-        _m_depth--;
     };
 
    public:
