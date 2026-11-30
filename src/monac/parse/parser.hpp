@@ -12,7 +12,7 @@ class parser final {
     worm_machine<std::vector<token>> _m_fsm;
 
     expr_t primary() {
-        auto prim = _m_fsm.match_any("expected literal", tk_t::TK_IDENTIFIER, tk_t::TK_FLOATING_POINT, tk_t::TK_INTEGER, tk_t::TK_LPAREN);
+        auto prim = _m_fsm.match_any("expected literal", tk_t::TK_IDENTIFIER, tk_t::TK_STRING_LIT, tk_t::TK_CHAR_LIT, tk_t::TK_FLOATING_POINT, tk_t::TK_INTEGER, tk_t::TK_LPAREN);
         if (!prim) throw std::runtime_error(std::format("{} at line {}:{}", prim.error(), _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
         switch (prim.value().type) {
             case tk_t::TK_IDENTIFIER:
@@ -61,6 +61,65 @@ class parser final {
         if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
         return lhs;
     };
+
+    expr_t relation() {
+        auto lhs = term();
+        auto op = _m_fsm.match_any("expected relational binary operator", tk_t::TK_LT, tk_t::TK_GT, tk_t::TK_LTE, tk_t::TK_GTE);
+        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
+        return lhs;
+    }
+
+    expr_t equality() {
+        auto lhs = relation();
+        auto op = _m_fsm.match_any("", tk_t::TK_EQUALITY, tk_t::TK_BANG_EQ);
+        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
+        return lhs;
+    }
+
+    expr_t bitwand() {
+        auto lhs = equality();
+        auto op = _m_fsm.match("", tk_t::TK_AMPERSAND);
+        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
+        return lhs;
+    }
+
+    expr_t bitwxor() {
+        auto lhs = bitwand();
+        auto op = _m_fsm.match("", tk_t::TK_CARET);
+        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
+        return lhs;
+    }
+
+    expr_t bitwor() {
+        auto lhs = bitwxor();
+        auto op = _m_fsm.match("", tk_t::TK_PIPE);
+        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
+        return lhs;
+    }
+
+    expr_t logicand() {
+        auto lhs = bitwor();
+        auto op = _m_fsm.match("", tk_t::TK_LOGICAND);
+        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
+        return lhs;
+    }
+
+    expr_t logicor() {
+        auto lhs = logicand();
+        auto op = _m_fsm.match("", tk_t::TK_LOGICOR);
+        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
+        return lhs;
+    }
+    expr_t assignment() {
+        auto lhs = logicor();
+        auto op = _m_fsm.match_any("expected assignment operator", tk_t::TK_EQ);
+        if (!op) return lhs;
+        if (!std::holds_alternative<variable_e*>(lhs))
+            throw std::runtime_error(std::format("expected lvalue target on assignment at line {}:{}",
+                                                 _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+        return _m_arenas.make<assignment_e>(lhs, op.value(), expr());
+    }
+
     stmt_t statement() {
 
     };
@@ -76,7 +135,7 @@ class parser final {
     ~parser() = default;
 
     expr_t expr() {
-        return term();
+        return assignment();
     };
 };
 };  // namespace monac::semantic

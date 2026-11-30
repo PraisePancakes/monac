@@ -64,6 +64,15 @@ class ast_printer {
                        [this](const call_e* call) {
 
                        },
+                       [this, depth](const assignment_e* ass) {
+                           // yes the param is named ass -_-
+                           append_line("<ASSIGNMENT_NODE>", depth);
+                           visit_expr(ass->target, depth + 1);
+                           append_line("<OPERATOR>", depth);
+                           append_line(ass->op.value, depth + 1);
+                           append_line("</OPERATOR>", depth);
+                           visit_expr(ass->rhs, depth + 1);
+                       },
                        [this, depth](const group_e* group) {
                            append_line("<GROUP_NODE>", depth);
                            visit_expr(group->expression, depth + 1);

@@ -109,6 +109,24 @@ class lexer final {
                 return lex_string_lit();
             case '\'':
                 return lex_char_lit();
+            case '^':
+                return create_token(type::TK_CARET);
+            case '|': {
+                if (_m_fsm.peek() == '|') {
+                    _m_fsm.advance();
+                    _m_x++;
+                    return create_token(type::TK_LOGICOR);
+                }
+                return create_token(type::TK_PIPE);
+            }
+            case '&': {
+                if (_m_fsm.peek() == '&') {
+                    _m_fsm.advance();
+                    _m_x++;
+                    return create_token(type::TK_LOGICAND);
+                }
+                return create_token(type::TK_AMPERSAND);
+            }
             case ';':
                 return create_token(type::TK_SEMI);
             case ':':

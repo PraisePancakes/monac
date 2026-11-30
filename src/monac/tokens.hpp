@@ -23,6 +23,9 @@ namespace monac::semantic {
     TOKEN(TK_LT, '<')              \
     TOKEN(TK_GT, '>')              \
     TOKEN(TK_BANG, '!')            \
+    TOKEN(TK_CARET, '^')           \
+    TOKEN(TK_AMPERSAND, '&')       \
+    TOKEN(TK_PIPE, '|')            \
     TOKEN(TK_LTE, 0x80)            \
     TOKEN(TK_GTE, 0x81)            \
     TOKEN(TK_EQUALITY, 0x82)       \
@@ -39,6 +42,8 @@ namespace monac::semantic {
     TOKEN(TK_BANG_EQ, 0x8D)        \
     TOKEN(TK_FLOATING_POINT, 0x8E) \
     TOKEN(TK_CHAR_LIT, 0x8F)       \
+    TOKEN(TK_LOGICAND, 0x90)       \
+    TOKEN(TK_LOGICOR, 0x91)        \
     TOKEN(TK_UNKNOWN, 0xFF)
 
 struct token {
