@@ -61,8 +61,14 @@ class ast_printer {
                            visit_expr(pfx->rhs, depth + 1);
                            append_line("</PREFIX_UNARY_NODE>", depth);
                        },
-                       [this](const call_e* call) {
-
+                       [this, depth](const call_e* call) {
+                           append_line("<CALL_NODE>", depth);
+                           append_line(call->ident, depth);
+                           for (auto i{0uz}; i < call->args.size(); i++) {
+                               append_line(std::format("arg {}", i), depth);
+                               visit_expr(call->args[i], depth + 1);
+                           }
+                           append_line("</CALL_NODE>", depth);
                        },
                        [this, depth](const assignment_e* ass) {
                            // yes the param is named ass -_-
@@ -72,6 +78,7 @@ class ast_printer {
                            append_line(ass->op.value, depth + 1);
                            append_line("</OPERATOR>", depth);
                            visit_expr(ass->rhs, depth + 1);
+                           append_line("</ASSIGNMENT_NODE>", depth);
                        },
                        [this, depth](const group_e* group) {
                            append_line("<GROUP_NODE>", depth);

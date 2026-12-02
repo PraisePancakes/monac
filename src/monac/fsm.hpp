@@ -105,6 +105,13 @@ class worm_machine final {
     };
 
     template <typename Arg>
+    std::expected<value_type, std::string> match(Arg&& v) {
+        if (is_end()) return std::unexpected("match error");
+        if (std::forward<Arg>(v) != peek()) return std::unexpected("match error");
+        return advance();
+    };
+
+    template <typename Arg>
     std::expected<value_type, std::string> match(const std::string& error, Arg&& v) {
         if (is_end()) return std::unexpected(error);
         if (std::forward<Arg>(v) != peek()) return std::unexpected(error);
@@ -120,6 +127,14 @@ class worm_machine final {
         if (val) return tup;
         _m_end = start_before_sequence;
         return std::unexpected(error);
+    };
+
+    template <typename... Args_>
+        requires(!std::convertible_to<std::tuple_element_t<0, std::tuple<Args_...>>, std::string_view>)
+    std::expected<value_type, std::string> match_any(Args_&&... args) {
+        if (is_end()) return std::unexpected("match_any error");
+        if (is_any(std::forward<Args_>(args)...)) return advance();
+        return std::unexpected("match_any error");
     };
 
     template <typename... Args_>
