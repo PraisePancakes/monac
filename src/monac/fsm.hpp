@@ -68,6 +68,11 @@ class worm_machine final {
         return _m_span[_m_end];
     };
 
+    template <typename Arg>
+    [[nodiscard]] bool is(Arg&& v) const noexcept {
+        return std::forward<Arg>(v) == peek();
+    };
+
     [[nodiscard]] value_type peek_prev() const noexcept {
         return _m_span[_m_end - 1];
     }

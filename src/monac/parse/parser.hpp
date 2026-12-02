@@ -43,7 +43,7 @@ class parser final {
             std::vector<expr_t> args;
             while (!_m_fsm.match(tk_t::TK_RPAREN)) {
                 args.push_back(expr());
-                if (!_m_fsm.match(tk_t::TK_COMMA) && _m_fsm.peek().type != tk_t::TK_RPAREN)
+                if (!_m_fsm.match(tk_t::TK_COMMA) && !_m_fsm.is(tk_t::TK_RPAREN))
                     throw std::runtime_error(std::format("missing comma-separator ',' for arguement at line {}:{}", _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
                 if (_m_fsm.is_end())
                     throw std::runtime_error(std::format("unbounded call expression, missing ')' at line {}:{}", _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
