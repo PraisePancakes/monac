@@ -98,6 +98,7 @@ class lexer final {
                 _m_x++;
                 _m_fsm.advance();
             }
+            // if reserved kw type::TK_RESERVED else do as below
             return create_token(type::TK_IDENTIFIER);
         }
         return create_token(type::TK_UNKNOWN);

@@ -3,7 +3,8 @@ import module Test;
 import module Another;
 @define X 4
 
-func sealed(mut x: i32, y: i32) {
+template<T: std.integral, U: std.integral>
+func sealed(mut x: T, y: U) {
     x += 2;
     return x + y;
 }

@@ -9,7 +9,7 @@ namespace monac::semantic {
 
 #define EXPR_NODE_LIST \
     X(literal_e)       \
-    X(variable_e)      \
+    X(identifier_e)    \
     X(binary_e)        \
     X(prefix_unary_e)  \
     X(postfix_unary_e) \
@@ -26,6 +26,7 @@ EXPR_NODE_LIST
     S(expr_s)          \
     S(if_s)            \
     S(block_s)         \
+    S(decl_s)          \
     S(else_s)
 
 #define S(t) struct t;
@@ -48,7 +49,7 @@ struct literal_e {
     value_t value;
 };
 
-struct variable_e {
+struct identifier_e {
     std::string ident;
 };
 struct postfix_unary_e {
@@ -80,6 +81,9 @@ struct call_e {
 
 struct expr_s {
     expr_t expression;
+};
+
+struct decl_s {
 };
 
 };  // namespace monac::semantic

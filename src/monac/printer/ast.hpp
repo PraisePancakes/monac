@@ -40,10 +40,10 @@ class ast_printer {
                            visit_expr(bin->rhs, depth + 1);
                            append_line("</BINARY_NODE>", depth);
                        },
-                       [this, depth](const variable_e* var) {
-                           append_line("<VARIABLE_NODE>", depth);
-                           append_line(var->ident, depth + 1);
-                           append_line("</VARIABLE_NODE>", depth);
+                       [this, depth](const identifier_e* ident) {
+                           append_line("<IDENTIFIER_NODE>", depth);
+                           append_line(ident->ident, depth + 1);
+                           append_line("</IDENTIFIER_NODE>", depth);
                        },
                        [this, depth](const postfix_unary_e* pfx) {
                            append_line("<POSTFIX_UNARY_NODE>", depth);

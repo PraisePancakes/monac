@@ -16,7 +16,7 @@ class parser final {
         if (!prim) throw std::runtime_error(std::format("{} at line {}:{} where {}", prim.error(), _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x, _m_fsm.peek_prev().value));
         switch (prim.value().type) {
             case tk_t::TK_IDENTIFIER:
-                return _m_arenas.make<variable_e>(prim.value().value);
+                return _m_arenas.make<identifier_e>(prim.value().value);
             case tk_t::TK_INTEGER:
                 return _m_arenas.make<literal_e>(std::stoi(prim.value().value));
             case tk_t::TK_FLOATING_POINT:
@@ -132,7 +132,7 @@ class parser final {
         auto op = _m_fsm.match_any("expected assignment operator", tk_t::TK_EQ);
         if (!op) return lhs;
         // would evntually like to check for subscript or member access here (though member access may fall under variable too we'll see)
-        if (!std::holds_alternative<variable_e*>(lhs))
+        if (!std::holds_alternative<identifier_e*>(lhs))
             throw std::runtime_error(std::format("expected lvalue target on assignment at line {}:{}",
                                                  _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
         return _m_arenas.make<assignment_e>(lhs, op.value(), expr());

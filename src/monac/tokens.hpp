@@ -31,19 +31,18 @@ namespace monac::semantic {
     TOKEN(TK_EQUALITY, 0x82)       \
     TOKEN(TK_IDENTIFIER, 0x83)     \
     TOKEN(TK_INTEGER, 0x84)        \
-    TOKEN(TK_RESERVED, 0x85)       \
-    TOKEN(TK_RESERVED_TYPE, 0x86)  \
-    TOKEN(TK_STRING_LIT, 0x87)     \
-    TOKEN(TK_DEC, 0x88)            \
-    TOKEN(TK_INC, 0x89)            \
-    TOKEN(TK_PLUS_EQ, 0x8A)        \
-    TOKEN(TK_MINUS_EQ, 0x8B)       \
-    TOKEN(TK_STAR_EQ, 0x8C)        \
-    TOKEN(TK_BANG_EQ, 0x8D)        \
-    TOKEN(TK_FLOATING_POINT, 0x8E) \
-    TOKEN(TK_CHAR_LIT, 0x8F)       \
-    TOKEN(TK_LOGICAND, 0x90)       \
-    TOKEN(TK_LOGICOR, 0x91)        \
+    TOKEN(TK_RESERVED_KW, 0x85)    \
+    TOKEN(TK_STRING_LIT, 0x86)     \
+    TOKEN(TK_DEC, 0x87)            \
+    TOKEN(TK_INC, 0x88)            \
+    TOKEN(TK_PLUS_EQ, 0x89)        \
+    TOKEN(TK_MINUS_EQ, 0x8A)       \
+    TOKEN(TK_STAR_EQ, 0x8B)        \
+    TOKEN(TK_BANG_EQ, 0x8C)        \
+    TOKEN(TK_FLOATING_POINT, 0x8D) \
+    TOKEN(TK_CHAR_LIT, 0x8E)       \
+    TOKEN(TK_LOGICAND, 0x8F)       \
+    TOKEN(TK_LOGICOR, 0x90)        \
     TOKEN(TK_UNKNOWN, 0xFF)
 
 struct token {
