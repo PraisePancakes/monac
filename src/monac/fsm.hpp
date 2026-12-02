@@ -91,15 +91,7 @@ class worm_machine final {
 
     template <typename... Arg_>
     [[nodiscard]] bool is_any(Arg_&&... v) noexcept {
-        bool value = false;
-        ([this, &value](const auto v) {
-            if (this->peek() == v)
-                value = true;
-            else
-                value == true ? value = true : value = false;
-        }(v),
-         ...);
-        return value;
+        return (is(v) || ...);
     };
     value_type advance() noexcept {
         return _m_span[_m_end++];
