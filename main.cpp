@@ -42,8 +42,6 @@ bool mx_atomic_process(const std::vector<std::filesystem::path>& to_process, Pro
 };
 
 int main(int argc, char** argv) {
-    int x = 4;
-
     if (argc < 2) {
         glob::log(glob::log_info::LOG_TYPE::FATAL, "No arguments passed to parse: try `monac --help` for more.", std::cerr);
         return EXIT_FAILURE;
@@ -87,7 +85,8 @@ int main(int argc, char** argv) {
                         monac::semantic::lexer lexer{prep_info.expanded};
                         const auto tokens = lexer.lex();
                         monac::semantic::parser p{std::move(tokens)};
-                        out_stream << std::format("Parsed AST {} with contents:\n{}\n", path.c_str(), printer::ast_printer{}.as_string(p.expr()));
+                        printer::ast_printer printer{p.parse()};
+                        out_stream << std::format("Parsed AST {} with contents:\n{}\n", path.c_str(), printer.as_string());
                     }
                 }
 

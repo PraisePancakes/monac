@@ -44,10 +44,10 @@ import module Math;
 @define PERIMETER(width, height) MUL(2, ADD(width, height))
 @define RECTANGLE(width, height) ADD(AREA(width, height), PERIMETER(width, height))
 
-proc main(x: I32, y: U8**) -> U0 {
-    mut a: I32 = VERSION;
-    mut b: I32 = MAX_SIZE;
-    mut c: I32 = DEFAULT_VALUE;
+proc main(I32 x,  U8** y) -> U0 {
+    mut I32 a = VERSION;
+    mut I32 b = MAX_SIZE;
+    mut I32 c = DEFAULT_VALUE;
 
     // Basic expansion
     a = ADD(4, 3);

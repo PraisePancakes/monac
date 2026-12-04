@@ -47,24 +47,27 @@ namespace monac::semantic {
     TOKEN(TK_UNKNOWN, 0xFF)
 
 #define IS_PRIMITIVE_TYPE true
-#define KW_TABLE                       \
-    KW("return", !IS_PRIMITIVE_TYPE)   \
-    KW("break", !IS_PRIMITIVE_TYPE)    \
-    KW("case", !IS_PRIMITIVE_TYPE)     \
-    KW("proc", !IS_PRIMITIVE_TYPE)     \
-    KW("TRUE", !IS_PRIMITIVE_TYPE)     \
-    KW("FALSE", !IS_PRIMITIVE_TYPE)    \
-    KW("template", !IS_PRIMITIVE_TYPE) \
-    KW("U0", IS_PRIMITIVE_TYPE)        \
-    KW("U8", IS_PRIMITIVE_TYPE)        \
-    KW("U16", IS_PRIMITIVE_TYPE)       \
-    KW("U32", IS_PRIMITIVE_TYPE)       \
-    KW("U64", IS_PRIMITIVE_TYPE)       \
-    KW("I8", IS_PRIMITIVE_TYPE)        \
-    KW("I16", IS_PRIMITIVE_TYPE)       \
-    KW("I32", IS_PRIMITIVE_TYPE)       \
-    KW("I64", IS_PRIMITIVE_TYPE)       \
-    KW("BOOL", IS_PRIMITIVE_TYPE)
+#define IS_QUALIFIER true
+#define KW_TABLE                                      \
+    KW("return", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)   \
+    KW("break", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)    \
+    KW("case", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)     \
+    KW("proc", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)     \
+    KW("TRUE", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)     \
+    KW("FALSE", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)    \
+    KW("template", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER) \
+    KW("mut", !IS_PRIMITIVE_TYPE, IS_QUALIFIER)       \
+    KW("vol", !IS_PRIMITIVE_TYPE, IS_QUALIFIER)       \
+    KW("U0", IS_PRIMITIVE_TYPE, !IS_QUALIFIER)        \
+    KW("U8", IS_PRIMITIVE_TYPE, !IS_QUALIFIER)        \
+    KW("U16", IS_PRIMITIVE_TYPE, !IS_QUALIFIER)       \
+    KW("U32", IS_PRIMITIVE_TYPE, !IS_QUALIFIER)       \
+    KW("U64", IS_PRIMITIVE_TYPE, !IS_QUALIFIER)       \
+    KW("I8", IS_PRIMITIVE_TYPE, !IS_QUALIFIER)        \
+    KW("I16", IS_PRIMITIVE_TYPE, !IS_QUALIFIER)       \
+    KW("I32", IS_PRIMITIVE_TYPE, !IS_QUALIFIER)       \
+    KW("I64", IS_PRIMITIVE_TYPE, !IS_QUALIFIER)       \
+    KW("BOOL", IS_PRIMITIVE_TYPE, !IS_QUALIFIER)
 
 struct token {
    private:
@@ -93,7 +96,7 @@ struct token {
     };
 
     [[nodiscard]] static bool is_keyword(const std::string& word) noexcept {
-#define KW(STR, _) \
+#define KW(STR, _, __) \
     if (STR == word) return true;
         KW_TABLE
 #undef KW
@@ -102,7 +105,16 @@ struct token {
 
     [[nodiscard]] static bool is_type(const std::string& word) noexcept {
         if (!is_keyword(word)) return false;
-#define KW(STR, B) \
+#define KW(STR, B, _) \
+    if (STR == word) return B;
+        KW_TABLE
+#undef KW
+        return false;
+    }
+
+    [[nodiscard]] static bool is_qualifier(const std::string& word) noexcept {
+        if (!is_keyword(word)) return false;
+#define KW(STR, _, B) \
     if (STR == word) return B;
         KW_TABLE
 #undef KW

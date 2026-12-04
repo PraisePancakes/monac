@@ -4,11 +4,11 @@ import module Another;
 @define X 4
 
 template<T: std.integral, U: std.integral>
-proc sealed(mut x: T, y: U) -> I32 {
+proc sealed(mut T x, U y) -> I32 {
     x += 2;
     return x + y;
 }
 
-export proc add(x: I32, y: I32) -> I32 {
+export proc add(I32 x , I32 y) -> I32 {
     return sealed(X, y);
 };

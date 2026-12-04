@@ -89,11 +89,53 @@ class ast_printer {
                    node);
     };
 
-   public:
-    ast_printer() {};
+    void visit_stmt(const stmt_t& node, int depth = 0) {
+        std::visit(utils::overload{
+                       [this, depth](const decl_s* decl) {
+                           append_line("<DECLARATION_NODE>", depth);
+                           append_line("[TYPE]", depth);
+                           append_line(decl->type.value, depth + 1);
+                           visit_expr(decl->ident);
+                           append_line("[VALUE]", depth);
+                           if (decl->value)
+                               visit_expr(decl->value.value());
+                           else
+                               append_line("{}", depth);
+                           append_line("</DECLARATION_NODE>", depth);
+                       },
+                       [this, depth](const expr_s* expr_stmt) {
 
-    std::string as_string(expr_t node) {
-        visit_expr(node);
+                       },
+                       [this, depth](const if_s* if_stmt) {
+
+                       },
+                       [this, depth](const else_s* else_stmt) {
+
+                       },
+                       [this, depth](const function_s* func) {
+
+                       },
+                       [this, depth](const block_s* blck) {
+
+                       },
+                       [this, depth](const std::monostate) {
+                           append_line("<UNSUPPORTED_NODE>", depth);
+
+                           append_line("</UNSUPPORTED_NODE>", depth);
+                       }},
+                   node);
+    }
+
+    std::vector<stmt_t> statements;
+
+   public:
+    ast_printer(const std::vector<stmt_t>& statements)
+        : statements{statements} {};
+
+    std::string as_string() {
+        for (const auto& n : statements) {
+            visit_stmt(n);
+        }
         return _m_contents;
     };
 };

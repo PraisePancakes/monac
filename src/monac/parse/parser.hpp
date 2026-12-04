@@ -138,11 +138,22 @@ class parser final {
         return _m_arenas.make<assignment_e>(lhs, op.value(), expr());
     }
     stmt_t decl() {
+        auto type = _m_fsm.match("expected type", tk_t::TK_RESERVED_KW);
+        if (!type) throw std::runtime_error(std::format("{} at line {}:{}", type.error(),
+                                                        _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+        auto ident = primary();
+        if (!std::holds_alternative<identifier_e*>(ident)) throw std::runtime_error(std::format("expected identifier for declaration at line {}:{}",
+                                                                                                _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
 
+        if (_m_fsm.match(tk_t::TK_EQ))
+            return _m_arenas.make<decl_s>(type.value(), ident, expr());
+        return _m_arenas.make<decl_s>(type.value(), ident, std::nullopt);
     };
 
     stmt_t statement() {
         // declarative statements
+        if (token::is_type(_m_fsm.peek().value) || token::is_qualifier(_m_fsm.peek().value))
+            return decl();
         // conditional statements
         // expression statements
         // compound statements
@@ -160,6 +171,17 @@ class parser final {
 
     expr_t expr() {
         return assignment();
+    };
+
+    std::vector<stmt_t> parse() {
+        std::vector<stmt_t> res{};
+        while (!_m_fsm.is_end()) {
+            res.push_back(statement());
+            auto semi = _m_fsm.match("expected semi colon", tk_t::TK_SEMI);
+            if (!semi) throw std::runtime_error(std::format("{} at line {}:{}", semi.error(),
+                                                            _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+        }
+        return res;
     };
 };
 };  // namespace monac::semantic
