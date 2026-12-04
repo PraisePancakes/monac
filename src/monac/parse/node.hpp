@@ -84,6 +84,10 @@ struct expr_s {
 };
 
 struct decl_s {
+    // eventually a type struct that can be indexed into an (implicit) type conversion table
+    token type;
+    identifier_e ident;
+    std::optional<expr_t> value;
 };
 
 };  // namespace monac::semantic

@@ -5,7 +5,7 @@ import module Math;
         X(1, 2, 3) \
         X(4, 5, 6)
 
-func main(x: i32, y: char**) -> i32 {
+proc main(x: I32, y: U8**) -> U0 {
     
     @define X(a, b, c) a = b = c;
             LIST 

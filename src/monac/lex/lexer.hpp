@@ -99,6 +99,7 @@ class lexer final {
                 _m_fsm.advance();
             }
             // if reserved kw type::TK_RESERVED else do as below
+            if (token::is_keyword(stringify())) return create_token(type::TK_RESERVED_KW);
             return create_token(type::TK_IDENTIFIER);
         }
         return create_token(type::TK_UNKNOWN);
@@ -193,6 +194,11 @@ class lexer final {
                     _m_x++;
                     _m_fsm.advance();
                     return create_token(type::TK_MINUS_EQ);
+                }
+                if (_m_fsm.peek() == '>') {
+                    _m_x++;
+                    _m_fsm.advance();
+                    return create_token(type::TK_ARROW);
                 }
 
                 return create_token(type::TK_MINUS);

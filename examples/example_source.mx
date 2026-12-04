@@ -44,10 +44,10 @@ import module Math;
 @define PERIMETER(width, height) MUL(2, ADD(width, height))
 @define RECTANGLE(width, height) ADD(AREA(width, height), PERIMETER(width, height))
 
-func main(x: i32, y: char**) -> i32 {
-    mut a: i32 = VERSION;
-    mut b: i32 = MAX_SIZE;
-    mut c: i32 = DEFAULT_VALUE;
+proc main(x: I32, y: U8**) -> U0 {
+    mut a: I32 = VERSION;
+    mut b: I32 = MAX_SIZE;
+    mut c: I32 = DEFAULT_VALUE;
 
     // Basic expansion
     a = ADD(4, 3);
@@ -89,6 +89,4 @@ func main(x: i32, y: char**) -> i32 {
 
     // Object-like and function-like macros together
     a = ADD(VERSION, DEFAULT_VALUE);
-
-    return 0;
 }

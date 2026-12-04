@@ -137,9 +137,15 @@ class parser final {
                                                  _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
         return _m_arenas.make<assignment_e>(lhs, op.value(), expr());
     }
+    stmt_t decl() {
+
+    };
 
     stmt_t statement() {
-
+        // declarative statements
+        // conditional statements
+        // expression statements
+        // compound statements
     };
 
    public:

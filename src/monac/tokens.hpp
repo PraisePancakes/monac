@@ -43,7 +43,28 @@ namespace monac::semantic {
     TOKEN(TK_CHAR_LIT, 0x8E)       \
     TOKEN(TK_LOGICAND, 0x8F)       \
     TOKEN(TK_LOGICOR, 0x90)        \
+    TOKEN(TK_ARROW, 0x91)          \
     TOKEN(TK_UNKNOWN, 0xFF)
+
+#define IS_PRIMITIVE_TYPE true
+#define KW_TABLE                       \
+    KW("return", !IS_PRIMITIVE_TYPE)   \
+    KW("break", !IS_PRIMITIVE_TYPE)    \
+    KW("case", !IS_PRIMITIVE_TYPE)     \
+    KW("proc", !IS_PRIMITIVE_TYPE)     \
+    KW("TRUE", !IS_PRIMITIVE_TYPE)     \
+    KW("FALSE", !IS_PRIMITIVE_TYPE)    \
+    KW("template", !IS_PRIMITIVE_TYPE) \
+    KW("U0", IS_PRIMITIVE_TYPE)        \
+    KW("U8", IS_PRIMITIVE_TYPE)        \
+    KW("U16", IS_PRIMITIVE_TYPE)       \
+    KW("U32", IS_PRIMITIVE_TYPE)       \
+    KW("U64", IS_PRIMITIVE_TYPE)       \
+    KW("I8", IS_PRIMITIVE_TYPE)        \
+    KW("I16", IS_PRIMITIVE_TYPE)       \
+    KW("I32", IS_PRIMITIVE_TYPE)       \
+    KW("I64", IS_PRIMITIVE_TYPE)       \
+    KW("BOOL", IS_PRIMITIVE_TYPE)
 
 struct token {
    private:
@@ -60,7 +81,7 @@ struct token {
 #undef TOKEN
     } type = TOKEN_TYPE::TK_UNKNOWN;
     std::string value{""};
-    static std::string type_to_string(const TOKEN_TYPE token) {
+    [[nodiscard]] static std::string type_to_string(const TOKEN_TYPE token) noexcept {
         switch (token) {
 #define TOKEN(ENUM, _)                     \
     case TOKEN_TYPE::ENUM:                 \
@@ -70,6 +91,23 @@ struct token {
 #undef TOKEN
         };
     };
+
+    [[nodiscard]] static bool is_keyword(const std::string& word) noexcept {
+#define KW(STR, _) \
+    if (STR == word) return true;
+        KW_TABLE
+#undef KW
+        return false;
+    };
+
+    [[nodiscard]] static bool is_type(const std::string& word) noexcept {
+        if (!is_keyword(word)) return false;
+#define KW(STR, B) \
+    if (STR == word) return B;
+        KW_TABLE
+#undef KW
+        return false;
+    }
 
     friend std::ostream& operator<<(std::ostream& os, const token& t) {
         os << std::format("[{}] : {} at line {}:{}", token::type_to_string(t.type), t.value, t.location.y, t.location.x);
