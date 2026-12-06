@@ -10,10 +10,12 @@ class parser final {
     monac::memory::arena_list _m_arenas;
     std::vector<token> _m_tokens;
     worm_machine<std::vector<token>> _m_fsm;
-
+    void report(const std::string& str) {
+        throw std::runtime_error(std::format("{} at line {}:{}", str, _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+    }
     expr_t primary() {
         auto prim = _m_fsm.match_any("expected literal", tk_t::TK_IDENTIFIER, tk_t::TK_STRING_LIT, tk_t::TK_CHAR_LIT, tk_t::TK_FLOATING_POINT, tk_t::TK_INTEGER, tk_t::TK_LPAREN);
-        if (!prim) throw std::runtime_error(std::format("{} at line {}:{} where {}", prim.error(), _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x, _m_fsm.peek_prev().value));
+        if (!prim) report(std::format("{} where {} ", prim.error(), _m_fsm.peek_prev().value));
         switch (prim.value().type) {
             case tk_t::TK_IDENTIFIER:
                 return _m_arenas.make<identifier_e>(prim.value().value);
@@ -27,13 +29,13 @@ class parser final {
             case tk_t::TK_LPAREN: {
                 auto expression = expr();
                 auto close = _m_fsm.match("expected closing paren ')'", tk_t::TK_RPAREN);
-                if (!close) throw std::runtime_error(std::format("{} at line {}:{}", close.error(), _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+                if (!close) report(close.error());
                 return _m_arenas.make<group_e>(expression);
             }
             default:
                 break;
         }
-        throw std::runtime_error(std::format("unexpected literal type at line {}:{}", _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+        report("unexpected literal type");
     };
 
     expr_t call() {
@@ -44,9 +46,9 @@ class parser final {
             while (!_m_fsm.match(tk_t::TK_RPAREN)) {
                 args.push_back(expr());
                 if (!_m_fsm.match(tk_t::TK_COMMA) && !_m_fsm.is(tk_t::TK_RPAREN))
-                    throw std::runtime_error(std::format("missing comma-separator ',' for arguement at line {}:{}", _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+                    report("missing comma-separator ',' for arguement");
                 if (_m_fsm.is_end())
-                    throw std::runtime_error(std::format("unbounded call expression, missing ')' at line {}:{}", _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+                    report("unbounded call expression, missing ')'");
             }
             return _m_arenas.make<call_e>(ident, args);
         };
@@ -133,8 +135,7 @@ class parser final {
         if (!op) return lhs;
         // would evntually like to check for subscript or member access here (though member access may fall under variable too we'll see)
         if (!std::holds_alternative<identifier_e*>(lhs))
-            throw std::runtime_error(std::format("expected lvalue target on assignment at line {}:{}",
-                                                 _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+            report("expected lvalue target on assignment");
         return _m_arenas.make<assignment_e>(lhs, op.value(), expr());
     }
 
@@ -170,15 +171,13 @@ class parser final {
             auto tok = _m_fsm.match(tk_t::TK_RESERVED_KW);
             if (tok.value().value == "mut") {
                 if (qual.contains(qualifier::field::MUT))
-                    throw std::runtime_error(std::format("duplicate mutable qualifier at line {}:{}",
-                                                         _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+                    report("duplicate mutable qualifier");
                 qual.add(qualifier::field::MUT);
             }
 
             if (tok.value().value == "vol") {
                 if (qual.contains(qualifier::field::VOLATILE))
-                    throw std::runtime_error(std::format("duplicate volatile qualifier at line {}:{}",
-                                                         _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+                    report("duplicate volatile qualifier");
                 qual.add(qualifier::field::VOLATILE);
             }
         }
@@ -187,7 +186,7 @@ class parser final {
     decl_type fundamental_type() {
         auto tok = _m_fsm.match("expected fundamental type", tk_t::TK_RESERVED_KW);
         if (!tok || !token::is_type(tok.value()))
-            throw std::runtime_error(tok ? "expected fundamental type" : tok.error());
+            report(tok.error());
         return fundamental{.type = tok.value()};
     }
 
@@ -220,8 +219,7 @@ class parser final {
 
     stmt_t declarator() {
         auto ident = primary();
-        if (!std::holds_alternative<identifier_e*>(ident)) throw std::runtime_error(std::format("expected identifier for declaration at line {}:{}",
-                                                                                                _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+        if (!std::holds_alternative<identifier_e*>(ident)) report("expected identifier for declaration");
 
         if (_m_fsm.match(tk_t::TK_EQ))
             return _m_arenas.make<declarator_s>(ident, expr());
@@ -267,8 +265,7 @@ class parser final {
         while (!_m_fsm.is_end()) {
             res.push_back(statement());
             auto semi = _m_fsm.match("expected semi colon", tk_t::TK_SEMI);
-            if (!semi) throw std::runtime_error(std::format("{} at line {}:{}", semi.error(),
-                                                            _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+            if (!semi) report(semi.error());
         }
         return res;
     };
