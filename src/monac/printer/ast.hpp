@@ -131,13 +131,21 @@ class ast_printer {
                            append_line("<DECLARATION_NODE>", depth);
                            append_line("[TYPE]", depth);
                            visit_type(decl->type, depth);
-                           visit_expr(decl->ident);
+                           for (auto i{0uz}; i < decl->decl_list.size(); i++) {
+                               append_line(std::format("Declarator {}:", i), depth);
+                               visit_stmt(decl->decl_list[i], depth);
+                           }
+                           append_line("</DECLARATION_NODE>", depth);
+                       },
+                       [this, depth](const declarator_s* declarator) {
+                           append_line("<DECLARATOR_NODE>", depth);
+                           visit_expr(declarator->ident);
                            append_line("[VALUE]", depth);
-                           if (decl->value)
-                               visit_expr(decl->value.value());
+                           if (declarator->value)
+                               visit_expr(declarator->value.value());
                            else
                                append_line("{}", depth);
-                           append_line("</DECLARATION_NODE>", depth);
+                           append_line("</DECLARATOR_NODE>", depth);
                        },
                        [this, depth](const expr_s* expr_stmt) {
 

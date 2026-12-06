@@ -196,7 +196,7 @@ class parser final {
         auto base = fundamental_type();
         std::get<fundamental>(base).qual = qualifiers;
         while (true) {
-            if (_m_fsm.peek().type == tk_t::TK_STAR) {
+            if (_m_fsm.is(tk_t::TK_STAR)) {
                 _m_fsm.match(tk_t::TK_STAR);
                 pointer ptr;
                 ptr.qual = qual();
@@ -204,7 +204,7 @@ class parser final {
                 base = std::move(ptr);
                 continue;
             }
-            if (_m_fsm.peek().type == tk_t::TK_LBRACE) {
+            if (_m_fsm.is(tk_t::TK_LBRACE)) {
                 _m_fsm.match(tk_t::TK_LBRACE);
                 array arr;
                 arr.child = std::make_unique<decl_type>(std::move(base));
@@ -217,16 +217,26 @@ class parser final {
 
         return base;
     }
-    // TO DO add decl list in which all the declarators refer to the same type
-    stmt_t decl() {
-        auto type = get_type();
+
+    stmt_t declarator() {
         auto ident = primary();
         if (!std::holds_alternative<identifier_e*>(ident)) throw std::runtime_error(std::format("expected identifier for declaration at line {}:{}",
                                                                                                 _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
 
         if (_m_fsm.match(tk_t::TK_EQ))
-            return _m_arenas.make<decl_s>(std::move(type), ident, expr());
-        return _m_arenas.make<decl_s>(std::move(type), ident, std::nullopt);
+            return _m_arenas.make<declarator_s>(ident, expr());
+        return _m_arenas.make<declarator_s>(ident, std::nullopt);
+    };
+    // TO DO add decl list in which all the declarators refer to the same type
+    // int x = 5, y = 2, z;
+    stmt_t decl() {
+        auto type = get_type();
+        std::vector<stmt_t> decl_list;
+        decl_list.push_back(declarator());
+        while (_m_fsm.match(tk_t::TK_COMMA)) {
+            decl_list.push_back(declarator());
+        }
+        return _m_arenas.make<decl_s>(std::move(type), std::move(decl_list));
     };
 
     stmt_t statement() {

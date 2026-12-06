@@ -242,7 +242,7 @@ class lexer final {
 
     std::vector<token> lex() {
         while (!this->_m_fsm.is_end()) {
-            while (std::isspace(static_cast<unsigned char>(_m_fsm.peek()))) {
+            while (!this->_m_fsm.is_end() && std::isspace(static_cast<unsigned char>(_m_fsm.peek()))) {
                 const char c = _m_fsm.advance();
                 if (c == '\n') {
                     _m_x = 0;
@@ -255,6 +255,8 @@ class lexer final {
                     _m_x++;
                 this->_m_fsm.finish_unit();
             }
+            if (_m_fsm.is_end())
+                break;
             const char c = _m_fsm.advance();
             _m_x++;
             _m_tokens.push_back(lex_token(c));

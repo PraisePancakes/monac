@@ -28,6 +28,7 @@ EXPR_NODE_LIST
     S(if_s)            \
     S(block_s)         \
     S(decl_s)          \
+    S(declarator_s)    \
     S(else_s)
 
 #define S(t) struct t;
@@ -84,11 +85,15 @@ struct expr_s {
     expr_t expression;
 };
 
+struct declarator_s {
+    expr_t ident;
+    std::optional<expr_t> value;
+};
+
 struct decl_s {
     // eventually a type struct that can be indexed into an (implicit) type conversion table
     decl_type type;
-    expr_t ident;
-    std::optional<expr_t> value;
+    std::vector<stmt_t> decl_list;
 };
 
 };  // namespace monac::semantic
