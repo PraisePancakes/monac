@@ -137,17 +137,96 @@ class parser final {
                                                  _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
         return _m_arenas.make<assignment_e>(lhs, op.value(), expr());
     }
+
+    /*
+        declaration
+            := Type Identifier;
+
+        Type := FundamentalType
+            | PointerType
+            | ArrayType ;
+
+        FundamentalType := qualifier? Fundamental ;
+
+        PointerType
+            := Type qualifier? * ;
+
+        ArrayType
+            := Type [] ;
+
+        qualifier
+            := MUTABLE
+            | VOLATILE ;
+
+        Fundamental
+            := I8 | I16 | I32 | I64
+            U0 | U8 | U16 | U32 | U64
+            | BOOL ;
+    */
+
+    qualifier qual() {
+        qualifier qual;
+        if (token::is_qualifier(_m_fsm.peek())) {
+            auto tok = _m_fsm.match(tk_t::TK_RESERVED_KW);
+            if (tok.value().value == "mut") {
+                if (qual.contains(qualifier::field::MUT))
+                    throw std::runtime_error(std::format("duplicate mutable qualifier at line {}:{}",
+                                                         _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+                qual.add(qualifier::field::MUT);
+            }
+
+            if (tok.value().value == "vol") {
+                if (qual.contains(qualifier::field::VOLATILE))
+                    throw std::runtime_error(std::format("duplicate volatile qualifier at line {}:{}",
+                                                         _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+                qual.add(qualifier::field::VOLATILE);
+            }
+        }
+        return qual;
+    };
+    decl_type fundamental_type() {
+        auto tok = _m_fsm.match("expected fundamental type", tk_t::TK_RESERVED_KW);
+        if (!tok || !token::is_type(tok.value()))
+            throw std::runtime_error(tok ? "expected fundamental type" : tok.error());
+        return fundamental{.type = tok.value()};
+    }
+
+    decl_type get_type() {
+        auto qualifiers = qual();
+        auto base = fundamental_type();
+        std::get<fundamental>(base).qual = qualifiers;
+        while (true) {
+            if (_m_fsm.peek().type == tk_t::TK_STAR) {
+                _m_fsm.match(tk_t::TK_STAR);
+                pointer ptr;
+                ptr.qual = qual();
+                ptr.child = std::make_unique<decl_type>(std::move(base));
+                base = std::move(ptr);
+                continue;
+            }
+            if (_m_fsm.peek().type == tk_t::TK_LBRACE) {
+                _m_fsm.match(tk_t::TK_LBRACE);
+                array arr;
+                arr.child = std::make_unique<decl_type>(std::move(base));
+                _m_fsm.match(tk_t::TK_RBRACE);
+                base = std::move(arr);
+                continue;
+            }
+            break;
+        }
+
+        return base;
+    }
+    // TO DO add decl list in which all the declarators refer to the same type
     stmt_t decl() {
-        auto type = _m_fsm.match("expected type", tk_t::TK_RESERVED_KW);
-        if (!type) throw std::runtime_error(std::format("{} at line {}:{}", type.error(),
-                                                        _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+        auto type = get_type();
         auto ident = primary();
         if (!std::holds_alternative<identifier_e*>(ident)) throw std::runtime_error(std::format("expected identifier for declaration at line {}:{}",
                                                                                                 _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
 
         if (_m_fsm.match(tk_t::TK_EQ))
-            return _m_arenas.make<decl_s>(type.value(), ident, expr());
-        return _m_arenas.make<decl_s>(type.value(), ident, std::nullopt);
+            return _m_arenas.make<decl_s>(std::move(type), ident, expr());
+        return _m_arenas.make<decl_s>(std::move(type), ident, std::nullopt);
     };
 
     stmt_t statement() {

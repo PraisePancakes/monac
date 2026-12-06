@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../tokens.hpp"
+#include "type.hpp"
 namespace monac::semantic {
 
 #define EXPR_NODE_LIST \
@@ -83,15 +84,9 @@ struct expr_s {
     expr_t expression;
 };
 
-struct type_info {
-    type_info* child;
-    token primitive;
-    std::optional<token> qualifier;
-};
-
 struct decl_s {
     // eventually a type struct that can be indexed into an (implicit) type conversion table
-    token type;
+    decl_type type;
     expr_t ident;
     std::optional<expr_t> value;
 };

@@ -103,6 +103,14 @@ struct token {
         return false;
     };
 
+    [[nodiscard]] static bool is_keyword(const token& tok) noexcept {
+#define KW(STR, _, __) \
+    if (STR == tok.value) return true;
+        KW_TABLE
+#undef KW
+        return false;
+    };
+
     [[nodiscard]] static bool is_type(const std::string& word) noexcept {
         if (!is_keyword(word)) return false;
 #define KW(STR, B, _) \
@@ -112,10 +120,28 @@ struct token {
         return false;
     }
 
+    [[nodiscard]] static bool is_type(const token& tok) noexcept {
+        if (!is_keyword(tok.value)) return false;
+#define KW(STR, B, _) \
+    if (STR == tok.value) return B;
+        KW_TABLE
+#undef KW
+        return false;
+    }
+
     [[nodiscard]] static bool is_qualifier(const std::string& word) noexcept {
         if (!is_keyword(word)) return false;
 #define KW(STR, _, B) \
     if (STR == word) return B;
+        KW_TABLE
+#undef KW
+        return false;
+    }
+
+    [[nodiscard]] static bool is_qualifier(const token& tok) noexcept {
+        if (!is_keyword(tok.value)) return false;
+#define KW(STR, _, B) \
+    if (STR == tok.value) return B;
         KW_TABLE
 #undef KW
         return false;

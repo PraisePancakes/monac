@@ -89,12 +89,48 @@ class ast_printer {
                    node);
     };
 
+    void print_qualifiers(const qualifier& qual, std::size_t depth) {
+        if (qual.contains(qualifier::field::MUT))
+            append_line("<QUALIFIER>MUT</QUALIFIER>", depth);
+
+        if (qual.contains(qualifier::field::VOLATILE))
+            append_line("<QUALIFIER>VOLATILE</QUALIFIER>", depth);
+    }
+
+    void visit_type(const decl_type& type, int depth = 0) {
+        std::visit(utils::overload{
+                       [this, depth](const fundamental& node) {
+                           append_line("<FUNDAMENTAL_TYPE>", depth);
+                           print_qualifiers(node.qual, depth + 1);
+                           append_line(std::format("<NAME>{}</NAME>", node.type.value), depth + 1);
+                           append_line("</FUNDAMENTAL_TYPE>", depth);
+                       },
+
+                       [this, depth](const pointer& node) {
+                           append_line("<POINTER_TYPE>", depth);
+                           print_qualifiers(node.qual, depth + 1);
+                           if (node.child)
+                               visit_type(*node.child, depth + 1);
+                           append_line("</POINTER_TYPE>", depth);
+                       },
+
+                       [this, depth](const array& node) {
+                           append_line("<ARRAY_TYPE>", depth);
+                           print_qualifiers(node.qual, depth + 1);
+                           if (node.size)
+                               append_line(std::format("<SIZE>{}</SIZE>", *node.size), depth + 1);
+                           if (node.child)
+                               visit_type(*node.child, depth + 1);
+                           append_line("</ARRAY_TYPE>", depth);
+                       }},
+                   type);
+    }
     void visit_stmt(const stmt_t& node, int depth = 0) {
         std::visit(utils::overload{
                        [this, depth](const decl_s* decl) {
                            append_line("<DECLARATION_NODE>", depth);
                            append_line("[TYPE]", depth);
-                           append_line(decl->type.value, depth + 1);
+                           visit_type(decl->type, depth);
                            visit_expr(decl->ident);
                            append_line("[VALUE]", depth);
                            if (decl->value)
