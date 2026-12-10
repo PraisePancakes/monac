@@ -86,13 +86,14 @@ struct expr_s {
 };
 
 struct declarator_s {
+    decl_type* bind;
     expr_t ident;
     std::optional<expr_t> value;
 };
 
 struct decl_s {
-    // eventually a type struct that can be indexed into an (implicit) type conversion table
-    decl_type type;
+    // eventually indexed into an (implicit) type conversion table
+    decl_type* type;
     std::vector<stmt_t> decl_list;
 };
 

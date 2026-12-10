@@ -16,7 +16,7 @@ class ast_printer {
     }
     void visit_literal(const value_t& val, int depth) {
         std::visit(utils::overload{
-                       [this, depth](const std::nullopt_t v) {
+                       [this, depth](const std::nullopt_t) {
                            append_line("NULL", depth);
                        },
                        [this, depth](const auto& v) {
@@ -130,7 +130,7 @@ class ast_printer {
                        [this, depth](const decl_s* decl) {
                            append_line("<DECLARATION_NODE>", depth);
                            append_line("[TYPE]", depth);
-                           visit_type(decl->type, depth);
+                           visit_type(*decl->type, depth);
                            for (auto i{0uz}; i < decl->decl_list.size(); i++) {
                                append_line(std::format("Declarator {}:", i), depth);
                                visit_stmt(decl->decl_list[i], depth);
@@ -140,6 +140,8 @@ class ast_printer {
                        [this, depth](const declarator_s* declarator) {
                            append_line("<DECLARATOR_NODE>", depth);
                            visit_expr(declarator->ident);
+                           append_line("[TYPE_BINDING]", depth);
+                           visit_type(*declarator->bind);
                            append_line("[VALUE]", depth);
                            if (declarator->value)
                                visit_expr(declarator->value.value());

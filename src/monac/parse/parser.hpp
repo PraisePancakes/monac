@@ -217,24 +217,24 @@ class parser final {
         return base;
     }
 
-    stmt_t declarator() {
+    stmt_t declarator(decl_type* type_to_bind) {
         auto ident = primary();
         if (!std::holds_alternative<identifier_e*>(ident)) report("expected identifier for declaration");
 
         if (_m_fsm.match(tk_t::TK_EQ))
-            return _m_arenas.make<declarator_s>(ident, expr());
-        return _m_arenas.make<declarator_s>(ident, std::nullopt);
+            return _m_arenas.make<declarator_s>(type_to_bind, ident, expr());
+        return _m_arenas.make<declarator_s>(type_to_bind, ident, std::nullopt);
     };
     // TO DO add decl list in which all the declarators refer to the same type
     // int x = 5, y = 2, z;
     stmt_t decl() {
-        auto type = get_type();
+        auto* type = _m_arenas.make<decl_type>(get_type());
         std::vector<stmt_t> decl_list;
-        decl_list.push_back(declarator());
+        decl_list.push_back(declarator(type));
         while (_m_fsm.match(tk_t::TK_COMMA)) {
-            decl_list.push_back(declarator());
+            decl_list.push_back(declarator(type));
         }
-        return _m_arenas.make<decl_s>(std::move(type), std::move(decl_list));
+        return _m_arenas.make<decl_s>(type, std::move(decl_list));
     };
 
     stmt_t statement() {
