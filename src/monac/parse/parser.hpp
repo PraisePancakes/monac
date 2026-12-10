@@ -3,6 +3,7 @@
 #include "../arena.hpp"
 #include "../fsm.hpp"
 #include "../tokens.hpp"
+#include "env.hpp"
 #include "node.hpp"
 namespace monac::semantic {
 using tk_t = token::TOKEN_TYPE;
@@ -10,6 +11,7 @@ class parser final {
     monac::memory::arena_list _m_arenas;
     std::vector<token> _m_tokens;
     worm_machine<std::vector<token>> _m_fsm;
+    environment<std::string, declarator_s*> _m_current_env;
     void report(const std::string& str) {
         throw std::runtime_error(std::format("{} at line {}:{}", str, _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
     }
@@ -221,9 +223,14 @@ class parser final {
         auto ident = primary();
         if (!std::holds_alternative<identifier_e*>(ident)) report("expected identifier for declaration");
 
-        if (_m_fsm.match(tk_t::TK_EQ))
-            return _m_arenas.make<declarator_s>(type_to_bind, ident, expr());
-        return _m_arenas.make<declarator_s>(type_to_bind, ident, std::nullopt);
+        if (_m_fsm.match(tk_t::TK_EQ)) {
+            auto* declared = _m_arenas.make<declarator_s>(type_to_bind, ident, expr());
+            _m_current_env.insert(std::get<identifier_e*>(ident)->ident, declared);
+            return declared;
+        }
+        auto* declared = _m_arenas.make<declarator_s>(type_to_bind, ident, std::nullopt);
+        _m_current_env.insert(std::get<identifier_e*>(ident)->ident, declared);
+        return declared;
     };
     // TO DO add decl list in which all the declarators refer to the same type
     // int x = 5, y = 2, z;
