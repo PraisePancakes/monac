@@ -2,11 +2,12 @@
 #define TYPE_HPP
 #include <cstdint>
 
+#include "../../defs.hpp"
 #include "../tokens.hpp"
 namespace monac::semantic {
 class qualifier {
    public:
-    using field_t = std::uint8_t;
+    using field_t = u8;
     enum class field : field_t {
         MUT = 1 << 0,
         VOLATILE = 1 << 1

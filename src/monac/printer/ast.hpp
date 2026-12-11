@@ -153,10 +153,17 @@ class ast_printer {
 
                        },
                        [this, depth](const if_s* if_stmt) {
-
-                       },
-                       [this, depth](const else_s* else_stmt) {
-
+                           append_line("<IF_NODE>", depth);
+                           append_line("[CONDITION]", depth);
+                           visit_expr(if_stmt->condition, depth);
+                           append_line("[BODY]", depth);
+                           visit_stmt(if_stmt->if_branch, depth);
+                           append_line("</IF_NODE>", depth);
+                           if (if_stmt->else_branch.has_value()) {
+                               append_line("<ELSE_NODE>", depth);
+                               visit_stmt(if_stmt->else_branch.value(), depth);
+                               append_line("</ELSE_NODE>", depth);
+                           }
                        },
                        [this, depth](const function_s* func) {
 

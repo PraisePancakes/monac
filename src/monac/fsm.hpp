@@ -70,7 +70,7 @@ class worm_machine final {
 
     template <typename Arg>
     [[nodiscard]] bool is(Arg&& v) const noexcept {
-        return std::forward<Arg>(v) == peek();
+        return !is_end() && std::forward<Arg>(v) == peek();
     };
 
     [[nodiscard]] value_type peek_prev() const noexcept {

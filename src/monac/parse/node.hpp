@@ -4,6 +4,7 @@
 #include <variant>
 #include <vector>
 
+#include "../../defs.hpp"
 #include "../tokens.hpp"
 #include "type.hpp"
 namespace monac::semantic {
@@ -28,21 +29,20 @@ EXPR_NODE_LIST
     S(if_s)            \
     S(block_s)         \
     S(decl_s)          \
-    S(declarator_s)    \
-    S(else_s)
+    S(declarator_s)
 
 #define S(t) struct t;
 STMT_NODE_LIST
 #undef S
 
 using stmt_t = std::variant<std::monostate
-#define S(t) , t*
+#define S(t) , no_own_ref<t>
                                 STMT_NODE_LIST
 #undef S
                             >;
 using value_t = std::variant<std::string, float, int, bool, char, std::nullopt_t>;
 using expr_t = std::variant<std::monostate
-#define X(t) , t*
+#define X(t) , no_own_ref<t>
                                 EXPR_NODE_LIST
 #undef X
                             >;
@@ -86,15 +86,21 @@ struct expr_s {
 };
 
 struct declarator_s {
-    decl_type* bind;
+    no_own_ref<decl_type> bind;
     expr_t ident;
     std::optional<expr_t> value;
 };
 
 struct decl_s {
     // eventually indexed into an (implicit) type conversion table
-    decl_type* type;
+    no_own_ref<decl_type> type;
     std::vector<stmt_t> decl_list;
+};
+
+struct if_s {
+    expr_t condition;
+    stmt_t if_branch;
+    std::optional<stmt_t> else_branch;
 };
 
 };  // namespace monac::semantic

@@ -8,6 +8,7 @@
 #include "../globals/logger.hpp"
 #include "../utils/directory_manager.hpp"
 #include "../utils/unit_parsers.hpp"
+#include "../defs.hpp"
 #include "parsers.hpp"
 
 namespace cli {
@@ -34,7 +35,7 @@ class cli_except final : public std::exception {
     X(FLAG_AST, "ast", 'p', 1 << 8)
 
 class args final {
-    using flag_t = std::uint32_t;
+    using flag_t = u32;
     std::stringstream _m_arguments;
     std::string _m_usage;
 

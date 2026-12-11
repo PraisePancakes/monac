@@ -1,6 +1,8 @@
 #ifndef TOKENS_HPP
 #define TOKENS_HPP
 #include <iostream>
+
+#include "../defs.hpp"
 namespace monac::semantic {
 
 #define TOKEN_TABLE                \
@@ -49,6 +51,8 @@ namespace monac::semantic {
 #define IS_PRIMITIVE_TYPE true
 #define IS_QUALIFIER true
 #define KW_TABLE                                      \
+    KW("if", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)       \
+    KW("else", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)     \
     KW("return", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)   \
     KW("break", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)    \
     KW("case", !IS_PRIMITIVE_TYPE, !IS_QUALIFIER)     \
@@ -78,7 +82,7 @@ struct token {
 
    public:
     location_t location{0};
-    enum class TOKEN_TYPE : std::uint8_t {
+    enum class TOKEN_TYPE : u8 {
 #define TOKEN(ENUM, VALUE) ENUM = VALUE,
         TOKEN_TABLE
 #undef TOKEN
