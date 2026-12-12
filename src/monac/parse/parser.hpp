@@ -308,7 +308,7 @@ class parser final {
     parser(std::vector<token>&& tokens) : _m_arenas{}, _m_tokens{std::move(tokens)}, _m_fsm{_m_tokens} {
         this->initialize_lookups();
     };
-    parser(const parser&) = default;
+    parser(const parser& o) = default;
     parser(parser&&) = default;
     parser& operator=(parser&&) = default;
     parser& operator=(const parser&) = default;
