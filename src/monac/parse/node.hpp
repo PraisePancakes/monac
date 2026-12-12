@@ -77,7 +77,7 @@ struct assignment_e {
     expr_t rhs;
 };
 struct call_e {
-    std::string ident;
+    expr_t callee;
     std::vector<expr_t> args;
 };
 

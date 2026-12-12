@@ -28,35 +28,30 @@ class parser final {
         MEMBER,
         PRIMARY
     };
-
+    using led_fn_t = std::function<expr_t(expr_t, BINDING_POWER)>;
+    using nud_fn_t = std::function<expr_t()>;
     std::unordered_map<tk_t, BINDING_POWER> bp_lu;
-    std::unordered_map<tk_t, std::function<expr_t(expr_t, BINDING_POWER)>> led_lu;
-    std::unordered_map<tk_t, std::function<expr_t()>> nud_lu;
-    std::unordered_map<tk_t, std::function<void()>> stmt_lu;
+    std::unordered_map<tk_t, led_fn_t> led_lu;
+    std::unordered_map<tk_t, nud_fn_t> nud_lu;
     monac::memory::arena_list _m_arenas;
     std::vector<token> _m_tokens;
     worm_machine<std::vector<token>> _m_fsm;
     void report(const std::string& str) {
         throw std::runtime_error(std::format("{} at line {}:{}", str, _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
     }
-    void set_led(tk_t token, BINDING_POWER bp, std::function<expr_t(expr_t, BINDING_POWER)> handler) {
+    void set_led(tk_t token, BINDING_POWER bp, led_fn_t handler) {
         bp_lu[token] = bp;
         led_lu[token] = handler;
     };
 
-    void set_nud(tk_t token, std::function<expr_t()> handler) {
+    void set_nud(tk_t token, nud_fn_t handler) {
         bp_lu[token] = BINDING_POWER::PRIMARY;
         nud_lu[token] = handler;
     };
 
-    void set_stmt(tk_t token, auto handler) {
-        bp_lu[token] = BINDING_POWER::DEFAULT;
-        stmt_lu[token] = handler;
-    };
-
     template <typename... Ts>
         requires(std::is_same_v<Ts, tk_t> && ...)
-    void initialize_nuds(Ts... ts) {
+    void initialize_primary_nuds(Ts... ts) {
         (set_nud(ts, std::bind(&parser::primary, this)), ...);
     };
 
@@ -69,6 +64,18 @@ class parser final {
     template <typename... Pairs>
     void initialize_leds(Pairs&&... pairs) {
         (initialize_led_helper(std::forward<Pairs>(pairs)), ...);
+    };
+
+    template <typename... Ts>
+        requires(std::is_same_v<Ts, tk_t> && ...)
+    void initialize_prfix_unary_nuds(Ts... ts) {
+        (set_nud(ts, std::bind(&parser::prefix_unary, this)), ...);
+    };
+
+    template <typename... Ts>
+        requires(std::is_same_v<Ts, tk_t> && ...)
+    void initialize_pofx_unary_nuds(Ts... ts) {
+        (set_led(ts, BINDING_POWER::UNARY, std::bind(&parser::postfix_unary, this, std::placeholders::_1, std::placeholders::_2)), ...);
     };
 
     void initialize_lookups() {
@@ -90,13 +97,21 @@ class parser final {
                         std::make_pair(tk_t::TK_EQ, BINDING_POWER::ASSIGNMENT),
                         std::make_pair(tk_t::TK_PLUS_EQ, BINDING_POWER::ASSIGNMENT),
                         std::make_pair(tk_t::TK_MINUS_EQ, BINDING_POWER::ASSIGNMENT));
+        set_led(tk_t::TK_LPAREN, BINDING_POWER::CALL, std::bind(&parser::call, this, std::placeholders::_1, std::placeholders::_2));
 
-        initialize_nuds(tk_t::TK_INTEGER,
-                        tk_t::TK_IDENTIFIER,
-                        tk_t::TK_FLOATING_POINT,
-                        tk_t::TK_STRING_LIT,
-                        tk_t::TK_CHAR_LIT,
-                        tk_t::TK_LPAREN);
+        initialize_prfix_unary_nuds(tk_t::TK_BANG,
+                                    tk_t::TK_MINUS,
+                                    tk_t::TK_PLUS,
+                                    tk_t::TK_STAR,
+                                    tk_t::TK_INC,
+                                    tk_t::TK_DEC);
+        initialize_pofx_unary_nuds(tk_t::TK_INC, tk_t::TK_DEC);
+        initialize_primary_nuds(tk_t::TK_INTEGER,
+                                tk_t::TK_IDENTIFIER,
+                                tk_t::TK_FLOATING_POINT,
+                                tk_t::TK_STRING_LIT,
+                                tk_t::TK_CHAR_LIT,
+                                tk_t::TK_LPAREN);
     };
 
     expr_t binary(expr_t l, BINDING_POWER bp) {
@@ -105,7 +120,16 @@ class parser final {
         return _m_arenas.make<binary_e>(l, op, right);
     };
 
-    expr_t unary(BINDING_POWER bp) {};
+    expr_t prefix_unary() {
+        auto op = _m_fsm.advance();
+        auto r = expr(BINDING_POWER::MULTIPLICATIVE);
+        return _m_arenas.make<prefix_unary_e>(op, r);
+    };
+
+    expr_t postfix_unary(expr_t lhs, [[maybe_unused]] BINDING_POWER bp) {
+        auto op = _m_fsm.advance();
+        return _m_arenas.make<postfix_unary_e>(op, lhs);
+    }
 
     expr_t primary() {
         auto prim = _m_fsm.match_any("expected literal", tk_t::TK_IDENTIFIER, tk_t::TK_STRING_LIT, tk_t::TK_CHAR_LIT, tk_t::TK_FLOATING_POINT, tk_t::TK_INTEGER, tk_t::TK_LPAREN);
@@ -122,7 +146,7 @@ class parser final {
                 return _m_arenas.make<literal_e>(prim.value().value);
             case tk_t::TK_LPAREN: {
                 auto expression = expr();
-                auto close = _m_fsm.match("expected closing paren ')'", tk_t::TK_RPAREN);
+                auto close = _m_fsm.match("expected closing parenthesis ')' in grouping expression", tk_t::TK_RPAREN);
                 if (!close) report(close.error());
                 return _m_arenas.make<group_e>(expression);
             }
@@ -130,36 +154,20 @@ class parser final {
                 break;
         }
         report("unexpected literal type");
+        return std::monostate{};
     };
 
-    expr_t call() {
-        auto lhs = primary();
-        std::string ident = _m_fsm.peek_prev().value;
-        if (_m_fsm.match(tk_t::TK_LPAREN)) {
-            std::vector<expr_t> args;
-            while (!_m_fsm.match(tk_t::TK_RPAREN)) {
-                args.push_back(expr());
-                if (!_m_fsm.match(tk_t::TK_COMMA) && !_m_fsm.is(tk_t::TK_RPAREN))
-                    report("missing comma-separator ',' for arguement");
-                if (_m_fsm.is_end())
-                    report("unbounded call expression, missing ')'");
-            }
-            return _m_arenas.make<call_e>(ident, args);
-        };
-        return lhs;
-    };
-
-    expr_t pofx_unary() {
-        auto lhs = call();
-        auto op = _m_fsm.match_any(tk_t::TK_INC, tk_t::TK_DEC);
-        if (op) return _m_arenas.make<postfix_unary_e>(op.value(), lhs);
-        return lhs;
-    }
-
-    expr_t prfx_unary() {
-        auto op = _m_fsm.match_any(tk_t::TK_STAR, tk_t::TK_BANG, tk_t::TK_MINUS, tk_t::TK_PLUS, tk_t::TK_INC, tk_t::TK_DEC);
-        if (op) return _m_arenas.make<prefix_unary_e>(op.value(), expr());
-        return pofx_unary();
+    expr_t call(expr_t lhs, [[maybe_unused]] BINDING_POWER bp) {
+        auto lparen = _m_fsm.match("expected opening parenthesis '(' in call expression", tk_t::TK_LPAREN);
+        if (!lparen) report(lparen.error());
+        std::vector<expr_t> args;
+        if (!_m_fsm.match(tk_t::TK_RPAREN)) {
+            do args.push_back(expr(BINDING_POWER::ASSIGNMENT));
+            while (_m_fsm.match(tk_t::TK_COMMA));
+            auto close = _m_fsm.match("expected closing parenthesis ')' in call expression", tk_t::TK_RPAREN);
+            if (!close) report(close.error());
+        }
+        return _m_arenas.make<call_e>(lhs, std::move(args));
     }
 
     expr_t expr(BINDING_POWER bp = BINDING_POWER::DEFAULT) {

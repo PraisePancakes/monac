@@ -63,7 +63,7 @@ class ast_printer {
                        },
                        [this, depth](const call_e* call) {
                            append_line("<CALL_NODE>", depth);
-                           append_line(call->ident, depth);
+                           visit_expr(call->callee, depth);
                            for (auto i{0uz}; i < call->args.size(); i++) {
                                append_line(std::format("arg {}", i), depth);
                                visit_expr(call->args[i], depth + 1);
