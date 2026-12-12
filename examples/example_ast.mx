@@ -1,7 +1,4 @@
-if x == 4 
-    mut I32[][]* mut x, y = x + 1;
-else if y == 3
-    mut I32[][]* x, y = x + 1;
+I32 x = 4 + 3 - 2;
 
 
 

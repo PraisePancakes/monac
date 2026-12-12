@@ -62,6 +62,7 @@ int main(int argc, char** argv) {
             std::cout << i << std::endl;
         }
 #endif
+        // to do make execution context
         if (cli.is_set_or(args::CLI_FLAGS::FLAG_PREP, args::CLI_FLAGS::FLAG_NORM, args::CLI_FLAGS::FLAG_LEX, args::CLI_FLAGS::FLAG_AST)) {
             return mx_atomic_process(cli_info.all_paths, [&](std::stringstream& ss, const std::filesystem::path path) {
                 const std::string io_error = std::format("Error opening file for I/O: {}\n", cli_info.output.c_str());

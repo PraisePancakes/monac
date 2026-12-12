@@ -1,5 +1,7 @@
 #ifndef PARSER_HPP
 #define PARSER_HPP
+#include <unordered_map>
+
 #include "../arena.hpp"
 #include "../fsm.hpp"
 #include "../tokens.hpp"
@@ -7,12 +9,104 @@
 namespace monac::semantic {
 using tk_t = token::TOKEN_TYPE;
 class parser final {
+    enum class BINDING_POWER {
+        DEFAULT = 0,
+        COMMA,
+        ASSIGNMENT,
+        LOGICAL_OR,
+        LOGICAL_AND,
+        BIT_OR,
+        BIT_XOR,
+        BIT_AND,
+        EQUALITY,
+        RELATIONAL,
+        BIT_DIRECTION,
+        ADDITIVE,
+        MULTIPLICATIVE,
+        UNARY,
+        CALL,
+        MEMBER,
+        PRIMARY
+    };
+
+    std::unordered_map<tk_t, BINDING_POWER> bp_lu;
+    std::unordered_map<tk_t, std::function<expr_t(expr_t, BINDING_POWER)>> led_lu;
+    std::unordered_map<tk_t, std::function<expr_t()>> nud_lu;
+    std::unordered_map<tk_t, std::function<void()>> stmt_lu;
     monac::memory::arena_list _m_arenas;
     std::vector<token> _m_tokens;
     worm_machine<std::vector<token>> _m_fsm;
     void report(const std::string& str) {
         throw std::runtime_error(std::format("{} at line {}:{}", str, _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
     }
+    void set_led(tk_t token, BINDING_POWER bp, std::function<expr_t(expr_t, BINDING_POWER)> handler) {
+        bp_lu[token] = bp;
+        led_lu[token] = handler;
+    };
+
+    void set_nud(tk_t token, std::function<expr_t()> handler) {
+        bp_lu[token] = BINDING_POWER::PRIMARY;
+        nud_lu[token] = handler;
+    };
+
+    void set_stmt(tk_t token, auto handler) {
+        bp_lu[token] = BINDING_POWER::DEFAULT;
+        stmt_lu[token] = handler;
+    };
+
+    template <typename... Ts>
+        requires(std::is_same_v<Ts, tk_t> && ...)
+    void initialize_nuds(Ts... ts) {
+        (set_nud(ts, std::bind(&parser::primary, this)), ...);
+    };
+
+    template <typename T, typename U>
+        requires(std::is_same_v<T, tk_t> && std::is_same_v<U, BINDING_POWER>)
+    void initialize_led_helper(std::pair<T, U> pair) {
+        set_led(pair.first, pair.second, std::bind(&parser::binary, this, std::placeholders::_1, std::placeholders::_2));
+    };
+
+    template <typename... Pairs>
+    void initialize_leds(Pairs&&... pairs) {
+        (initialize_led_helper(std::forward<Pairs>(pairs)), ...);
+    };
+
+    void initialize_lookups() {
+        initialize_leds(std::make_pair(tk_t::TK_LOGICAND, BINDING_POWER::LOGICAL_AND),
+                        std::make_pair(tk_t::TK_LOGICOR, BINDING_POWER::LOGICAL_OR),
+                        std::make_pair(tk_t::TK_AMPERSAND, BINDING_POWER::BIT_AND),
+                        std::make_pair(tk_t::TK_PIPE, BINDING_POWER::BIT_OR),
+                        std::make_pair(tk_t::TK_CARET, BINDING_POWER::BIT_XOR),
+                        std::make_pair(tk_t::TK_LT, BINDING_POWER::RELATIONAL),
+                        std::make_pair(tk_t::TK_GT, BINDING_POWER::RELATIONAL),
+                        std::make_pair(tk_t::TK_LTE, BINDING_POWER::RELATIONAL),
+                        std::make_pair(tk_t::TK_GTE, BINDING_POWER::RELATIONAL),
+                        std::make_pair(tk_t::TK_EQUALITY, BINDING_POWER::RELATIONAL),
+                        std::make_pair(tk_t::TK_BANG_EQ, BINDING_POWER::RELATIONAL),
+                        std::make_pair(tk_t::TK_PLUS, BINDING_POWER::ADDITIVE),
+                        std::make_pair(tk_t::TK_MINUS, BINDING_POWER::ADDITIVE),
+                        std::make_pair(tk_t::TK_STAR, BINDING_POWER::MULTIPLICATIVE),
+                        std::make_pair(tk_t::TK_SLASH, BINDING_POWER::MULTIPLICATIVE),
+                        std::make_pair(tk_t::TK_EQ, BINDING_POWER::ASSIGNMENT),
+                        std::make_pair(tk_t::TK_PLUS_EQ, BINDING_POWER::ASSIGNMENT),
+                        std::make_pair(tk_t::TK_MINUS_EQ, BINDING_POWER::ASSIGNMENT));
+
+        initialize_nuds(tk_t::TK_INTEGER,
+                        tk_t::TK_IDENTIFIER,
+                        tk_t::TK_FLOATING_POINT,
+                        tk_t::TK_STRING_LIT,
+                        tk_t::TK_CHAR_LIT,
+                        tk_t::TK_LPAREN);
+    };
+
+    expr_t binary(expr_t l, BINDING_POWER bp) {
+        auto op = _m_fsm.advance();
+        auto right = expr(bp);
+        return _m_arenas.make<binary_e>(l, op, right);
+    };
+
+    expr_t unary(BINDING_POWER bp) {};
+
     expr_t primary() {
         auto prim = _m_fsm.match_any("expected literal", tk_t::TK_IDENTIFIER, tk_t::TK_STRING_LIT, tk_t::TK_CHAR_LIT, tk_t::TK_FLOATING_POINT, tk_t::TK_INTEGER, tk_t::TK_LPAREN);
         if (!prim) report(std::format("{} where {} ", prim.error(), _m_fsm.peek_prev().value));
@@ -68,102 +162,43 @@ class parser final {
         return pofx_unary();
     }
 
-    expr_t factor() {
-        auto lhs = prfx_unary();
-        auto op = _m_fsm.match_any(tk_t::TK_STAR, tk_t::TK_SLASH);
-        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
-        return lhs;
-    }
-    expr_t term() {
-        auto lhs = factor();
-        auto op = _m_fsm.match_any(tk_t::TK_PLUS, tk_t::TK_MINUS);
-        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
-        return lhs;
+    expr_t expr(BINDING_POWER bp = BINDING_POWER::DEFAULT) {
+        auto curr = _m_fsm.peek();
+        if (!nud_lu.contains(curr.type)) report("expected null denotated expression");
+        auto left = nud_lu[curr.type]();
+        while (bp_lu[_m_fsm.peek().type] > bp) {
+            auto curr = _m_fsm.peek();
+            if (!led_lu.contains(curr.type)) report("expected left denotated expression");
+            left = led_lu[curr.type](left, bp_lu[_m_fsm.peek().type]);
+        }
+        return left;
     };
 
-    expr_t relation() {
-        auto lhs = term();
-        auto op = _m_fsm.match_any(tk_t::TK_LT, tk_t::TK_GT, tk_t::TK_LTE, tk_t::TK_GTE);
-        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
-        return lhs;
-    }
-
-    expr_t equality() {
-        auto lhs = relation();
-        auto op = _m_fsm.match_any(tk_t::TK_EQUALITY, tk_t::TK_BANG_EQ);
-        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
-        return lhs;
-    }
-
-    expr_t bitwand() {
-        auto lhs = equality();
-        auto op = _m_fsm.match(tk_t::TK_AMPERSAND);
-        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
-        return lhs;
-    }
-
-    expr_t bitwxor() {
-        auto lhs = bitwand();
-        auto op = _m_fsm.match(tk_t::TK_CARET);
-        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
-        return lhs;
-    }
-
-    expr_t bitwor() {
-        auto lhs = bitwxor();
-        auto op = _m_fsm.match(tk_t::TK_PIPE);
-        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
-        return lhs;
-    }
-
-    expr_t logicand() {
-        auto lhs = bitwor();
-        auto op = _m_fsm.match(tk_t::TK_LOGICAND);
-        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
-        return lhs;
-    }
-
-    expr_t logicor() {
-        auto lhs = logicand();
-        auto op = _m_fsm.match(tk_t::TK_LOGICOR);
-        if (op) return _m_arenas.make<binary_e>(lhs, op.value(), expr());
-        return lhs;
-    }
-    expr_t assignment() {
-        auto lhs = logicor();
-        auto op = _m_fsm.match_any("expected assignment operator", tk_t::TK_EQ);
-        if (!op) return lhs;
-        // would evntually like to check for subscript or member access here (though member access may fall under variable too we'll see)
-        if (!std::holds_alternative<identifier_e*>(lhs))
-            report("expected lvalue target on assignment");
-        return _m_arenas.make<assignment_e>(lhs, op.value(), expr());
-    }
-
     /*
-        declaration
-            := Type Identifier;
+     declaration
+         := Type Identifier;
 
-        Type := FundamentalType
-            | PointerType
-            | ArrayType ;
+     Type := FundamentalType
+         | PointerType
+         | ArrayType ;
 
-        FundamentalType := qualifier? Fundamental ;
+     FundamentalType := qualifier? Fundamental ;
 
-        PointerType
-            := Type qualifier? * ;
+     PointerType
+         := Type qualifier? * ;
 
-        ArrayType
-            := Type [] ;
+     ArrayType
+         := Type [] ;
 
-        qualifier
-            := MUTABLE
-            | VOLATILE ;
+     qualifier
+         := MUTABLE
+         | VOLATILE ;
 
-        Fundamental
-            := I8 | I16 | I32 | I64
-            U0 | U8 | U16 | U32 | U64
-            | BOOL ;
-    */
+     Fundamental
+         := I8 | I16 | I32 | I64
+         U0 | U8 | U16 | U32 | U64
+         | BOOL ;
+ */
 
     qualifier qual() {
         qualifier qual;
@@ -259,8 +294,12 @@ class parser final {
     }
 
    public:
-    parser(const std::vector<token>& tokens) : _m_arenas{}, _m_tokens{tokens}, _m_fsm{_m_tokens} {};
-    parser(std::vector<token>&& tokens) : _m_arenas{}, _m_tokens{std::move(tokens)}, _m_fsm{_m_tokens} {};
+    parser(const std::vector<token>& tokens) : _m_arenas{}, _m_tokens{tokens}, _m_fsm{_m_tokens} {
+        this->initialize_lookups();
+    };
+    parser(std::vector<token>&& tokens) : _m_arenas{}, _m_tokens{std::move(tokens)}, _m_fsm{_m_tokens} {
+        this->initialize_lookups();
+    };
     parser(const parser&) = default;
     parser(parser&&) = default;
     parser& operator=(parser&&) = default;
@@ -268,15 +307,10 @@ class parser final {
     parser() = delete;
     ~parser() = default;
 
-    expr_t expr() {
-        return assignment();
-    };
-
     std::vector<stmt_t> parse() {
         std::vector<stmt_t> res{};
         while (!_m_fsm.is_end())
             res.push_back(statement());
-
         return res;
     };
 };
