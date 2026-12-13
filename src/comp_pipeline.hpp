@@ -172,7 +172,7 @@ class compilation_pipeline {
             f->execute();
             if (pipeline_short_circuit())
                 out_stream << f->info();
-            else if (!pipeline_short_circuit() && _m_process_q.empty())
+            if (!pipeline_short_circuit() && _m_process_q.empty())
                 out_stream << f->info();
         }
         if (_m_cli_info.flags.is_set(cli::CLI_FLAGS::FLAG_OUTPUT)) {
