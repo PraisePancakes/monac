@@ -15,13 +15,13 @@ using namespace utils;
 // the returned info will be the basis of all read only lexical analysis operations (string_view) and parsing, let RVO handle the return contents on return.
 // **NOTE**: must take in a normalized string of contents before expansion and parsing.
 
+struct prep_info {
+    std::string expanded;
+};
+
 class preprocessor {
     std::string _m_normalized;
-
-    struct prep_info {
-        std::string expanded;
-    } _m_info;
-
+    prep_info _m_info;
     std::unordered_map<std::string, parsers::macro_node_t> m_symbol_table;
     void _visit_control(parsers::macro_node_t macro) noexcept {
         std::visit(utils::overload{

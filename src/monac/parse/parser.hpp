@@ -315,7 +315,7 @@ class parser final {
     parser() = delete;
     ~parser() = default;
 
-    std::vector<stmt_t> parse() {
+    std::vector<stmt_t> process() {
         std::vector<stmt_t> res{};
         while (!_m_fsm.is_end())
             res.push_back(statement());

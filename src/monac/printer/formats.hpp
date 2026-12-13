@@ -34,9 +34,9 @@ struct std::formatter<decltype(std::declval<monac::prep::preprocessor>().process
 };
 
 template <>
-struct std::formatter<decltype(std::declval<monac::semantic::lexer>().lex())> {
+struct std::formatter<decltype(std::declval<monac::semantic::lexer>().process())> {
     constexpr auto parse(std::format_parse_context& ctx) { return ctx.begin(); }
-    auto format(const decltype(std::declval<monac::semantic::lexer>().lex())& toks, std::format_context& ctx) const {
+    auto format(const decltype(std::declval<monac::semantic::lexer>().process())& toks, std::format_context& ctx) const {
         std::stringstream ss;
         for (const auto& t : toks) ss << t << std::endl;
         return std::format_to(ctx.out(), "{}", ss.str());

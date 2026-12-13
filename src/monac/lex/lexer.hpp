@@ -240,7 +240,7 @@ class lexer final {
     lexer(const std::string& s) : _m_source{s}, _m_fsm{_m_source} {};
     lexer(std::string&& s) : _m_source{std::move(s)}, _m_fsm{_m_source} {};
 
-    std::vector<token> lex() {
+    std::vector<token> process() {
         while (!this->_m_fsm.is_end()) {
             while (!this->_m_fsm.is_end() && std::isspace(static_cast<unsigned char>(_m_fsm.peek()))) {
                 const char c = _m_fsm.advance();

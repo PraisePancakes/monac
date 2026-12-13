@@ -1,0 +1,190 @@
+#ifndef COMP_PIPELINE_HPP
+#define COMP_PIPELINE_HPP
+#include <queue>
+#include <vector>
+
+#include "cli/cli.hpp"
+#include "cli/flags.hpp"
+#include "monac/lex/lexer.hpp"
+#include "monac/parse/parser.hpp"
+#include "monac/prep/normalizer.hpp"
+#include "monac/prep/prep.hpp"
+#include "monac/printer/ast.hpp"
+#include "monac/printer/formats.hpp"
+namespace monac {
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//                                                                                                                                        ||
+//    ▄██▀▄▀█▄  ▄██▀█▄  ▄██▀█▄  ▄██▀█▄  ███▀██       ███▀██  ▄██▀█▄  ▄██▀▄▀█▄  ███▀█▄  ███  ███     ▄██▀█▄ █▀███▀██  ███  ▄██▀█▄  ▄██▀█▄  ||
+//    ███ █ ██ ▀███ ██ ▀███ ██  ███ ██ ▄███         ▄███    ▀███ ██  ███ █ ██ ▀███▀▀▀  ███ ▀███     ███ ██   ███     ███ ▀███ ██ ▀███ ██  ||
+//   ▀███   ██  ███ ██  ███ ██ ▀███▀██  ███ ▄▄       ███ ▄▄  ███ ██ ▀███   ██  ███    ▀███  ███ ▄▄ ▀███▀██   ███    ▀███  ███ ██  ███ ██  ||
+//    ▀▀▀    ▀  ▀▀▀▀▀   ▀▀▀ ▀▀  ▀▀▀ ▀▀   ▀▀▀▀▀        ▀▀▀▀▀  ▀▀▀▀▀   ▀▀▀    ▀  ▀▀▀     ▀▀▀   ▀▀▀▀▀  ▀▀▀ ▀▀   ▀▀▀     ▀▀▀  ▀▀▀▀▀   ▀▀▀ ▀▀  ||                                                     //
+//========================================================================================================================================||
+//   0) preprocess (go through every file .mm/.mx and expand macro defs)                                                                  ||
+//   1) mds (module dependancy scheduler)                                                                                                 ||
+//      * go through all modules                                                                                                          ||
+//      * set up the DAG, sort them topologically                                                                                         ||
+//   2) bmi (built module interface) keep in outer scope so once we build source files we can retrieve symbols from here                  ||
+//      * recieve the sorted DAG                                                                                                          ||
+//      * go through each module and build them (set up symbol table {exports, imports, sealed, etc..})                                   ||
+//   3) lex                                                                                                                               ||
+//   4) parse                                                                                                                             ||
+//   5) static analysis                                                                                                                   ||
+//   6) whatever the f*ck else                                                                                                            ||
+//   7) generate asm                                                                                                                      ||
+//   9) optimization passes                                                                                                               ||
+//   8) link                                                                                                                              ||
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+struct compilation_context {
+    std::filesystem::path source_path;
+    std::string source;
+    compilation_context(std::filesystem::path sp, const std::string& s) : source_path{sp}, source{s} {};
+    std::string normalized() const noexcept { return _m_normalized; };
+    monac::prep::prep_info preprocessed() const noexcept { return _m_preprocessed; };
+    std::vector<monac::semantic::token> tokens() const noexcept { return _m_tokens; };
+    std::optional<std::vector<monac::semantic::stmt_t>> ast() const noexcept { return _m_ast; };
+    void set_preprocessed(const monac::prep::prep_info& p) {
+        this->_m_preprocessed = p;
+    };
+
+    void set_normalized(const std::string& s) {
+        this->_m_normalized = s;
+    };
+    void set_tokens(const std::vector<monac::semantic::token>& toks) {
+        this->_m_tokens = toks;
+    }
+
+    void set_ast(const std::vector<monac::semantic::stmt_t>& ast) {
+        this->_m_ast = ast;
+    }
+
+   private:
+    std::string _m_normalized;
+    monac::prep::prep_info _m_preprocessed;
+    std::vector<monac::semantic::token> _m_tokens;
+    std::optional<std::vector<monac::semantic::stmt_t>> _m_ast;
+};
+
+class stage {
+   protected:
+    compilation_context& ctx;
+
+   public:
+    stage(compilation_context& ctx) : ctx{ctx} {};
+    virtual void execute() = 0;
+    virtual std::string info() const noexcept = 0;
+    virtual ~stage() = default;
+};
+
+class normalizer_stage final : public stage {
+   public:
+    normalizer_stage(compilation_context& ctx) : stage(ctx) {};
+    void execute() override {
+        std::stringstream ss{this->ctx.source};
+        ctx.set_normalized(monac::prep::normalizer{ss}.process());
+    }
+    std::string info() const noexcept override {
+        return std::format("Normalized {} with contents:\n{}\n\n", this->ctx.source_path.c_str(), ctx.normalized());
+    };
+};
+
+class preprocessor_stage final : public stage {
+   public:
+    preprocessor_stage(compilation_context& ctx) : stage(ctx) {};
+    void execute() override {
+        monac::prep::preprocessor prep{this->ctx.normalized()};
+        ctx.set_preprocessed(prep.process());
+    }
+
+    std::string info() const noexcept override {
+        return std::format("Preprocess {} with contents:\n{}\n\n", this->ctx.source_path.c_str(), ctx.preprocessed());
+    };
+};
+
+class lexer_stage final : public stage {
+   public:
+    lexer_stage(compilation_context& ctx) : stage(ctx) {};
+    void execute() override {
+        monac::semantic::lexer lexer{ctx.preprocessed().expanded};
+        ctx.set_tokens(lexer.process());
+    }
+
+    std::string info() const noexcept override {
+        return std::format("Lexer {} with contents:\n{}\n", this->ctx.source_path.c_str(), ctx.tokens());
+    };
+};
+class parser_stage final : public stage {
+   public:
+    parser_stage(compilation_context& ctx) : stage(ctx) {};
+    void execute() override {
+        monac::semantic::parser parser{this->ctx.tokens()};
+        ctx.set_ast(parser.process());
+    }
+
+    std::string info() const noexcept override {
+        printer::ast_printer printer{ctx.ast().value()};
+        return std::format("Parsed AST {} with contents:\n{}\n", this->ctx.source_path.c_str(), printer.as_string());
+    };
+};
+class compilation_pipeline {
+    cli::cli_info _m_cli_info;
+    std::queue<std::unique_ptr<stage>> _m_process_q;
+    compilation_context _m_ctx;
+    void add_stage(std::unique_ptr<stage> s) {
+        this->_m_process_q.push(std::move(s));
+    };
+    [[nodiscard]] bool needs_preprocessed() const noexcept {
+        return _m_cli_info.flags.is_set_or(cli::CLI_FLAGS::FLAG_PREP, cli::CLI_FLAGS::FLAG_LEX, cli::CLI_FLAGS::FLAG_AST);
+    };
+    bool needs_lexing() {
+        return _m_cli_info.flags.is_set_or(cli::CLI_FLAGS::FLAG_LEX, cli::CLI_FLAGS::FLAG_AST);
+    }
+    [[nodiscard]] bool pipeline_short_circuit() const noexcept {
+        return _m_cli_info.flags.is_set_or(cli::CLI_FLAGS::FLAG_PREP, cli::CLI_FLAGS::FLAG_LEX, cli::CLI_FLAGS::FLAG_AST, cli::CLI_FLAGS::FLAG_NORM);
+    }
+
+   public:
+    compilation_pipeline(const cli::cli_info& info, const compilation_context& context) : _m_cli_info{info}, _m_ctx{context} {};
+    void init() {
+        if (!pipeline_short_circuit()) {
+            add_stage(std::make_unique<monac::normalizer_stage>(_m_ctx));
+            add_stage(std::make_unique<monac::preprocessor_stage>(_m_ctx));
+            add_stage(std::make_unique<monac::lexer_stage>(_m_ctx));
+            add_stage(std::make_unique<monac::parser_stage>(_m_ctx));
+            return;
+        }
+        add_stage(std::make_unique<monac::normalizer_stage>(_m_ctx));
+        if (needs_preprocessed()) {
+            add_stage(std::make_unique<monac::preprocessor_stage>(_m_ctx));
+        }
+        if (needs_lexing()) {
+            add_stage(std::make_unique<monac::lexer_stage>(_m_ctx));
+        }
+        if (_m_cli_info.flags.is_set(cli::CLI_FLAGS::FLAG_AST))
+            add_stage(std::make_unique<monac::parser_stage>(_m_ctx));
+    }
+    int execute() {
+        std::stringstream out_stream;
+
+        while (!_m_process_q.empty()) {
+            auto f = std::move(_m_process_q.front());
+            _m_process_q.pop();
+            f->execute();
+            if (pipeline_short_circuit())
+                out_stream << f->info();
+            else if (!pipeline_short_circuit() && _m_process_q.empty())
+                out_stream << f->info();
+        }
+        if (_m_cli_info.flags.is_set(cli::CLI_FLAGS::FLAG_OUTPUT)) {
+            const std::string io_error = std::format("Error opening file for I/O: {}\n", _m_cli_info.output.c_str());
+            std::ofstream ofs{_m_cli_info.output};
+            if (!ofs.is_open()) return (glob::log(glob::log_info::LOG_TYPE::FATAL, io_error, std::cerr), EXIT_FAILURE);
+            ofs << out_stream.rdbuf();
+        } else
+            glob::log(glob::log_info::LOG_TYPE::INFO, out_stream.str(), std::clog);
+        return 0;
+    };
+};
+}  // namespace monac
+
+#endif
