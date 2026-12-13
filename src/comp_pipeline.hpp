@@ -36,29 +36,22 @@ namespace monac {
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 struct compilation_context {
-    std::filesystem::path source_path;
-    std::string source;
-    compilation_context(std::filesystem::path sp, const std::string& s) : source_path{sp}, source{s} {};
-    std::string normalized() const noexcept { return _m_normalized; };
-    monac::prep::prep_info preprocessed() const noexcept { return _m_preprocessed; };
-    std::vector<monac::semantic::token> tokens() const noexcept { return _m_tokens; };
-    std::optional<std::vector<monac::semantic::stmt_t>> ast() const noexcept { return _m_ast; };
-    void set_preprocessed(const monac::prep::prep_info& p) {
-        this->_m_preprocessed = p;
-    };
+    compilation_context(std::filesystem::path sp, const std::string& s) : _m_source_path{sp}, _m_source{s} {};
+    [[nodiscard]] std::string normalized() const noexcept { return _m_normalized; };
+    [[nodiscard]] monac::prep::prep_info preprocessed() const noexcept { return _m_preprocessed; };
+    [[nodiscard]] std::vector<monac::semantic::token> tokens() const noexcept { return _m_tokens; };
+    [[nodiscard]] std::optional<std::vector<monac::semantic::stmt_t>> ast() const noexcept { return _m_ast; };
+    [[nodiscard]] std::filesystem::path source_path() const noexcept { return _m_source_path; };
+    [[nodiscard]] std::string source() const noexcept { return _m_source; };
 
-    void set_normalized(const std::string& s) {
-        this->_m_normalized = s;
-    };
-    void set_tokens(const std::vector<monac::semantic::token>& toks) {
-        this->_m_tokens = toks;
-    }
-
-    void set_ast(const std::vector<monac::semantic::stmt_t>& ast) {
-        this->_m_ast = ast;
-    }
+    void set_preprocessed(const monac::prep::prep_info& p) { this->_m_preprocessed = p; };
+    void set_normalized(const std::string& s) { this->_m_normalized = s; };
+    void set_tokens(const std::vector<monac::semantic::token>& toks) { this->_m_tokens = toks; }
+    void set_ast(const std::vector<monac::semantic::stmt_t>& ast) { this->_m_ast = ast; }
 
    private:
+    std::filesystem::path _m_source_path;
+    std::string _m_source;
     std::string _m_normalized;
     monac::prep::prep_info _m_preprocessed;
     std::vector<monac::semantic::token> _m_tokens;
@@ -80,11 +73,11 @@ class normalizer_stage final : public stage {
    public:
     normalizer_stage(compilation_context& ctx) : stage(ctx) {};
     void execute() override {
-        std::stringstream ss{this->ctx.source};
+        std::stringstream ss{this->ctx.source()};
         ctx.set_normalized(monac::prep::normalizer{ss}.process());
     }
-    std::string info() const noexcept override {
-        return std::format("Normalized {} with contents:\n{}\n\n", this->ctx.source_path.c_str(), ctx.normalized());
+    [[nodiscard]] std::string info() const noexcept override {
+        return std::format("Normalized {} with contents:\n{}\n\n", this->ctx.source_path().c_str(), ctx.normalized());
     };
 };
 
@@ -96,8 +89,8 @@ class preprocessor_stage final : public stage {
         ctx.set_preprocessed(prep.process());
     }
 
-    std::string info() const noexcept override {
-        return std::format("Preprocess {} with contents:\n{}\n\n", this->ctx.source_path.c_str(), ctx.preprocessed());
+    [[nodiscard]] std::string info() const noexcept override {
+        return std::format("Preprocess {} with contents:\n{}\n\n", this->ctx.source_path().c_str(), ctx.preprocessed());
     };
 };
 
@@ -109,8 +102,8 @@ class lexer_stage final : public stage {
         ctx.set_tokens(lexer.process());
     }
 
-    std::string info() const noexcept override {
-        return std::format("Lexer {} with contents:\n{}\n", this->ctx.source_path.c_str(), ctx.tokens());
+    [[nodiscard]] std::string info() const noexcept override {
+        return std::format("Lexer {} with contents:\n{}\n", this->ctx.source_path().c_str(), ctx.tokens());
     };
 };
 class parser_stage final : public stage {
@@ -121,9 +114,9 @@ class parser_stage final : public stage {
         ctx.set_ast(parser.process());
     }
 
-    std::string info() const noexcept override {
+    [[nodiscard]] std::string info() const noexcept override {
         printer::ast_printer printer{ctx.ast().value()};
-        return std::format("Parsed AST {} with contents:\n{}\n", this->ctx.source_path.c_str(), printer.as_string());
+        return std::format("Parsed AST {} with contents:\n{}\n", this->ctx.source_path().c_str(), printer.as_string());
     };
 };
 class compilation_pipeline {
@@ -136,7 +129,7 @@ class compilation_pipeline {
     [[nodiscard]] bool needs_preprocessed() const noexcept {
         return _m_cli_info.flags.is_set_or(cli::CLI_FLAGS::FLAG_PREP, cli::CLI_FLAGS::FLAG_LEX, cli::CLI_FLAGS::FLAG_AST);
     };
-    bool needs_lexing() {
+    [[nodiscard]] bool needs_lexing() const noexcept {
         return _m_cli_info.flags.is_set_or(cli::CLI_FLAGS::FLAG_LEX, cli::CLI_FLAGS::FLAG_AST);
     }
     [[nodiscard]] bool pipeline_short_circuit() const noexcept {
