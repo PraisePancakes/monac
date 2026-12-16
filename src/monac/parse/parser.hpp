@@ -304,13 +304,16 @@ class parser final {
         }
         if (token::is_type(_m_fsm.peek().value) || token::is_qualifier(_m_fsm.peek().value)) {
             auto ret = decl();
-            auto semi = _m_fsm.match("expected semicolon", tk_t::TK_SEMI);
+            auto semi = _m_fsm.match("expected semicolon after declaration", tk_t::TK_SEMI);
             if (!semi) report(semi.error());
             return ret;
         }
 
         if (_m_fsm.is(tk_t::TK_LCURL)) {
-            return block();
+            auto ret = block();
+            auto semi = _m_fsm.match("expected semicolon after scope", tk_t::TK_SEMI);
+            if (!semi) report(semi.error());
+            return ret;
         }
 
         auto expression = expr();
