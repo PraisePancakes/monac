@@ -210,7 +210,7 @@ class parser final {
 
     qualifier qual() {
         qualifier qual;
-        if (token::is_qualifier(_m_fsm.peek())) {
+        while (token::is_qualifier(_m_fsm.peek())) {
             auto tok = _m_fsm.match(tk_t::TK_RESERVED_KW);
             if (tok.value().value == "mut") {
                 if (qual.contains(qualifier::field::MUT))
@@ -287,6 +287,16 @@ class parser final {
         }
         return _m_arenas.make<if_s>(cond, then, std::nullopt);
     }
+
+    stmt_t block() {
+        auto lc = _m_fsm.match("expected left curly '{' on block statement", tk_t::TK_LCURL);
+        if (!lc) report(lc.error());
+        auto stmts = process();
+        auto rc = _m_fsm.match("expected closing curly '}' on block statement", tk_t::TK_RCURL);
+        if (!rc) report(rc.error());
+        return _m_arenas.make<block_s>(stmts);
+    };
+
     stmt_t statement() {
         if (_m_fsm.is(tk_t::TK_RESERVED_KW) && _m_fsm.peek().value == "if") {
             _m_fsm.match(tk_t::TK_RESERVED_KW);
@@ -297,6 +307,10 @@ class parser final {
             auto semi = _m_fsm.match("expected semicolon", tk_t::TK_SEMI);
             if (!semi) report(semi.error());
             return ret;
+        }
+
+        if (_m_fsm.is(tk_t::TK_LCURL)) {
+            return block();
         }
 
         auto expression = expr();
@@ -321,7 +335,7 @@ class parser final {
 
     std::vector<stmt_t> process() {
         std::vector<stmt_t> res{};
-        while (!_m_fsm.is_end())
+        while (!_m_fsm.is_end() && !_m_fsm.is(tk_t::TK_RCURL))
             res.push_back(statement());
         return res;
     };

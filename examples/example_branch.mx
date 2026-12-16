@@ -7,5 +7,10 @@ else if y == 3
 else 
     I32 g = ++p - z++; // same as ++(p - z++)
 
+mut vol I32 y = x + 1;
+if y == x {
+    I32 z = y + 1;
+}
+
 
 

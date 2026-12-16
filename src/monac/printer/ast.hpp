@@ -171,7 +171,9 @@ class ast_printer {
 
                        },
                        [this, depth](const block_s* blck) {
-
+                           append_line("<BLOCK_NODE>", depth);
+                           for (const auto& s : blck->statements) visit_stmt(s, depth + 1);
+                           append_line("</BLOCK_NODE>", depth);
                        },
                        [this, depth](const std::monostate) {
                            append_line("<UNSUPPORTED_NODE>", depth);
