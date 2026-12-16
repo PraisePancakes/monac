@@ -298,7 +298,11 @@ class parser final {
             if (!semi) report(semi.error());
             return ret;
         }
-        throw std::runtime_error("unsupported");
+
+        auto expression = expr();
+        auto semi = _m_fsm.match("expected semicolon", tk_t::TK_SEMI);
+        if (!semi) report(semi.error());
+        return _m_arenas.make<expr_s>(expression);
     }
 
    public:

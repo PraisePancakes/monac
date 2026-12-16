@@ -103,6 +103,10 @@ struct if_s {
     std::optional<stmt_t> else_branch;
 };
 
+struct block_s {
+    std::vector<stmt_t> statements;
+};
+
 };  // namespace monac::semantic
 
 #endif

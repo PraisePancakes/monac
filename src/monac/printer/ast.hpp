@@ -150,7 +150,9 @@ class ast_printer {
                            append_line("</DECLARATOR_NODE>", depth);
                        },
                        [this, depth](const expr_s* expr_stmt) {
-
+                           append_line("<EXPRESSION_NODE>", depth);
+                           visit_expr(expr_stmt->expression, depth + 1);
+                           append_line("</EXPRESSION_NODE>", depth);
                        },
                        [this, depth](const if_s* if_stmt) {
                            append_line("<IF_NODE>", depth);
