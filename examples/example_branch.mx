@@ -9,8 +9,8 @@ else
 
 mut vol I32 y = x + 1;
 if y == x {
-    I32 z = y + 1;
-}
+    I32 z = y + 1, p = 4;
+};
 
 
 

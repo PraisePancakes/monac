@@ -79,7 +79,7 @@ int main(int argc, char** argv) {
         }
         int MONAC__COMPILATION__PHASE__STATUS = mx_atomic_process(cli_info.all_paths, [&](std::stringstream& ss, const std::filesystem::path path) {
             monac::compilation_context ctx{path, ss.str()};
-            monac::compilation_pipeline pipe(cli_info, ctx);
+            monac::compilation_pipeline pipe(cli_info, std::move(ctx));
             pipe.init();
             return pipe.execute();
         });

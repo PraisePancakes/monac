@@ -35,14 +35,21 @@ namespace monac {
 //   8) link                                                                                                                              ||
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-struct compilation_context {
+struct compilation_context final {
     compilation_context(std::filesystem::path sp, const std::string& s) : _m_source_path{sp}, _m_source{s} {};
+    compilation_context(const compilation_context&) = delete;
+    compilation_context& operator=(const compilation_context&) = delete;
+    compilation_context(compilation_context&&) = default;
+    compilation_context& operator=(compilation_context&&) = default;
+    ~compilation_context() = default;
+
     [[nodiscard]] std::string normalized() const noexcept { return _m_normalized; };
     [[nodiscard]] monac::prep::prep_info preprocessed() const noexcept { return _m_preprocessed; };
     [[nodiscard]] std::vector<monac::semantic::token> tokens() const noexcept { return _m_tokens; };
     [[nodiscard]] std::optional<std::vector<monac::semantic::stmt_t>> ast() const noexcept { return _m_ast; };
     [[nodiscard]] std::filesystem::path source_path() const noexcept { return _m_source_path; };
     [[nodiscard]] std::string source() const noexcept { return _m_source; };
+    [[nodiscard]] memory::arena_list& arenas() { return _m_arenas; };
 
     void set_preprocessed(const monac::prep::prep_info& p) { this->_m_preprocessed = p; };
     void set_normalized(const std::string& s) { this->_m_normalized = s; };
@@ -50,6 +57,7 @@ struct compilation_context {
     void set_ast(const std::vector<monac::semantic::stmt_t>& ast) { this->_m_ast = ast; }
 
    private:
+    memory::arena_list _m_arenas;
     std::filesystem::path _m_source_path;
     std::string _m_source;
     std::string _m_normalized;
@@ -110,7 +118,7 @@ class parser_stage final : public stage {
    public:
     parser_stage(compilation_context& ctx) : stage(ctx) {};
     void execute() override {
-        monac::semantic::parser parser{this->ctx.tokens()};
+        monac::semantic::parser parser{this->ctx.tokens(), this->ctx.arenas()};
         ctx.set_ast(parser.process());
     }
 
@@ -137,7 +145,7 @@ class compilation_pipeline {
     }
 
    public:
-    compilation_pipeline(const cli::cli_info& info, const compilation_context& context) : _m_cli_info{info}, _m_ctx{context} {};
+    compilation_pipeline(const cli::cli_info& info, compilation_context&& context) : _m_cli_info{info}, _m_ctx{std::move(context)} {};
     void init() {
         if (!pipeline_short_circuit()) {
             add_stage(std::make_unique<monac::normalizer_stage>(_m_ctx));

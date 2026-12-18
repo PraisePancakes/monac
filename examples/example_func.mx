@@ -1,0 +1,8 @@
+
+proc test(I32 x, I8 y) -> U0 {
+        I32 x = 3 + 5 - (z + 2);
+        if x >= 10 {
+            I32 y = x + 2;
+            mut vol U8 z = y - 5;
+        };
+};

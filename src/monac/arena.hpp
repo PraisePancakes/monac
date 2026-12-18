@@ -32,7 +32,14 @@ class arena final {
         swap(_m_capacity, other._m_capacity);
     }
 
-    arena& operator=(arena&& other) = delete;
+    arena& operator=(arena&& other) {
+        _m_allocator(std::move(other._m_allocator));
+        using std::swap;
+        swap(_m_buffer, other._m_buffer);
+        swap(_m_offset, other._m_offset);
+        swap(_m_capacity, other._m_capacity);
+        return *this;
+    };
     ~arena() {
         if (_m_buffer)
             alloc_traits::deallocate(_m_allocator, _m_buffer, _m_capacity);
@@ -63,6 +70,13 @@ class arena_list final {
 
    public:
     arena_list() = default;
+    arena_list(arena_list&& o) : _m_list{std::move(o._m_list)} {};
+    arena_list& operator=(arena_list&& o) {
+        this->_m_list = std::move(o._m_list);
+        return *this;
+    };
+    arena_list(const arena_list&) = delete;
+    arena_list& operator=(const arena_list&) = delete;
     ~arena_list() = default;
 
     template <typename T_, typename... Args_>

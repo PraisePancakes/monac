@@ -8,6 +8,14 @@
 #include "node.hpp"
 namespace monac::semantic {
 using tk_t = token::TOKEN_TYPE;
+
+template <typename Storage>
+concept move_aware_storage = !std::is_copy_constructible_v<Storage> &&
+                             !std::is_copy_assignable_v<Storage> && requires(Storage&& storage) {
+                                 { std::forward<Storage>(storage).template make<int>(42) } -> std::same_as<int*>;
+                             };
+
+template <move_aware_storage StoragePolicy_>
 class parser final {
     enum class BINDING_POWER {
         DEFAULT = 0,
@@ -33,7 +41,7 @@ class parser final {
     std::unordered_map<tk_t, BINDING_POWER> bp_lu;
     std::unordered_map<tk_t, led_fn_t> led_lu;
     std::unordered_map<tk_t, nud_fn_t> nud_lu;
-    monac::memory::arena_list _m_arenas;
+    StoragePolicy_& _m_arenas;
     std::vector<token> _m_tokens;
     worm_machine<std::vector<token>> _m_fsm;
     void report(const std::string& str) {
@@ -117,18 +125,18 @@ class parser final {
     expr_t binary(expr_t l, BINDING_POWER bp) {
         auto op = _m_fsm.advance();
         auto right = expr(bp);
-        return _m_arenas.make<binary_e>(l, op, right);
+        return _m_arenas.template make<binary_e>(l, op, right);
     };
 
     expr_t prefix_unary() {
         auto op = _m_fsm.advance();
         auto r = expr(BINDING_POWER::MULTIPLICATIVE);
-        return _m_arenas.make<prefix_unary_e>(op, r);
+        return _m_arenas.template make<prefix_unary_e>(op, r);
     };
 
     expr_t postfix_unary(expr_t lhs, [[maybe_unused]] BINDING_POWER bp) {
         auto op = _m_fsm.advance();
-        return _m_arenas.make<postfix_unary_e>(op, lhs);
+        return _m_arenas.template make<postfix_unary_e>(op, lhs);
     }
 
     expr_t primary() {
@@ -136,19 +144,19 @@ class parser final {
         if (!prim) report(std::format("{} where {} ", prim.error(), _m_fsm.peek_prev().value));
         switch (prim.value().type) {
             case tk_t::TK_IDENTIFIER:
-                return _m_arenas.make<identifier_e>(prim.value().value);
+                return _m_arenas.template make<identifier_e>(prim.value().value);
             case tk_t::TK_INTEGER:
-                return _m_arenas.make<literal_e>(std::stoi(prim.value().value));
+                return _m_arenas.template make<literal_e>(std::stoi(prim.value().value));
             case tk_t::TK_FLOATING_POINT:
-                return _m_arenas.make<literal_e>(std::stof(prim.value().value));
+                return _m_arenas.template make<literal_e>(std::stof(prim.value().value));
             case tk_t::TK_STRING_LIT:
             case tk_t::TK_CHAR_LIT:
-                return _m_arenas.make<literal_e>(prim.value().value);
+                return _m_arenas.template make<literal_e>(prim.value().value);
             case tk_t::TK_LPAREN: {
                 auto expression = expr();
                 auto close = _m_fsm.match("expected closing parenthesis ')' in grouping expression", tk_t::TK_RPAREN);
                 if (!close) report(close.error());
-                return _m_arenas.make<group_e>(expression);
+                return _m_arenas.template make<group_e>(expression);
             }
             default:
                 break;
@@ -167,7 +175,7 @@ class parser final {
             auto close = _m_fsm.match("expected closing parenthesis ')' in call expression", tk_t::TK_RPAREN);
             if (!close) report(close.error());
         }
-        return _m_arenas.make<call_e>(lhs, std::move(args));
+        return _m_arenas.template make<call_e>(lhs, std::move(args));
     }
 
     expr_t expr(BINDING_POWER bp = BINDING_POWER::DEFAULT) {
@@ -264,17 +272,18 @@ class parser final {
         auto ident = primary();
         if (!std::holds_alternative<identifier_e*>(ident)) report("expected identifier for declaration");
         if (_m_fsm.match(tk_t::TK_EQ))
-            return _m_arenas.make<declarator_s>(type_to_bind, ident, expr());
-        return _m_arenas.make<declarator_s>(type_to_bind, ident, std::nullopt);
+            return _m_arenas.template make<declarator_s>(type_to_bind, ident, expr());
+        return _m_arenas.template make<declarator_s>(type_to_bind, ident, std::nullopt);
     };
-    stmt_t decl() {
-        auto* type = _m_arenas.make<decl_type>(get_type());
+    stmt_t decl(bool IN_LIST_CONTEXT = true) {
+        auto* type = _m_arenas.template make<decl_type>(get_type());
         std::vector<stmt_t> decl_list;
         decl_list.push_back(declarator(type));
-        while (_m_fsm.match(tk_t::TK_COMMA)) {
-            decl_list.push_back(declarator(type));
-        }
-        return _m_arenas.make<decl_s>(type, std::move(decl_list));
+        if (IN_LIST_CONTEXT)
+            while (_m_fsm.match(tk_t::TK_COMMA)) {
+                decl_list.push_back(declarator(type));
+            }
+        return _m_arenas.template make<decl_s>(type, std::move(decl_list));
     };
     stmt_t conditional() {
         auto cond = expr();
@@ -282,10 +291,10 @@ class parser final {
         if (_m_fsm.is(tk_t::TK_RESERVED_KW) && _m_fsm.peek().value == "else") {
             _m_fsm.match(tk_t::TK_RESERVED_KW);
             if (_m_fsm.is(tk_t::TK_RESERVED_KW) && _m_fsm.peek().value == "if")
-                return (_m_fsm.match(tk_t::TK_RESERVED_KW), _m_arenas.make<if_s>(cond, then, conditional()));
-            return _m_arenas.make<if_s>(cond, then, statement());
+                return (_m_fsm.match(tk_t::TK_RESERVED_KW), _m_arenas.template make<if_s>(cond, then, conditional()));
+            return _m_arenas.template make<if_s>(cond, then, statement());
         }
-        return _m_arenas.make<if_s>(cond, then, std::nullopt);
+        return _m_arenas.template make<if_s>(cond, then, std::nullopt);
     }
 
     stmt_t block() {
@@ -294,11 +303,11 @@ class parser final {
         auto stmts = process();
         auto rc = _m_fsm.match("expected closing curly '}' on block statement", tk_t::TK_RCURL);
         if (!rc) report(rc.error());
-        return _m_arenas.make<block_s>(stmts);
+        return _m_arenas.template make<block_s>(stmts);
     };
 
     stmt_t statement() {
-        if (_m_fsm.is(tk_t::TK_RESERVED_KW) && _m_fsm.peek().value == "if") {
+        if (_m_fsm.peek().value == "if") {
             _m_fsm.match(tk_t::TK_RESERVED_KW);
             return conditional();
         }
@@ -316,23 +325,45 @@ class parser final {
             return ret;
         }
 
+        if (_m_fsm.peek().value == "proc") {
+            _m_fsm.match(tk_t::TK_RESERVED_KW);
+            auto ident = primary();
+            if (!std::holds_alternative<identifier_e*>(ident)) report("expected function identifier");
+            auto lp = _m_fsm.match("function parameter expected an opening paren '('", tk_t::TK_LPAREN);
+            if (!lp) report(lp.error());
+            std::vector<stmt_t> params_list;
+            while (!_m_fsm.is(tk_t::TK_RPAREN) && !_m_fsm.is_end()) {
+                params_list.push_back(decl(false));
+                if (_m_fsm.is(tk_t::TK_RPAREN)) break;
+                auto comma = _m_fsm.match("missing comma separator", tk_t::TK_COMMA);
+                if (!comma) report(comma.error());
+            };
+            auto rp = _m_fsm.match("missing closing paren for function parameter list", tk_t::TK_RPAREN);
+            if (_m_fsm.is_end() || !rp) report(rp.error());
+            auto arrow_ret = _m_fsm.match("missing arrow return \"-> [TYPE]\" after function declaration parameter", tk_t::TK_ARROW);
+            if (!arrow_ret) report(arrow_ret.error());
+            auto type = _m_arenas.template make<decl_type>(get_type());
+            auto body = statement();
+            if (!std::holds_alternative<block_s*>(body)) report("expected block statement for function body");
+            return _m_arenas.template make<func_s>(ident, params_list, type, body);
+        };
         auto expression = expr();
         auto semi = _m_fsm.match("expected semicolon", tk_t::TK_SEMI);
         if (!semi) report(semi.error());
-        return _m_arenas.make<expr_s>(expression);
+        return _m_arenas.template make<expr_s>(expression);
     }
 
    public:
-    parser(const std::vector<token>& tokens) : _m_arenas{}, _m_tokens{tokens}, _m_fsm{_m_tokens} {
+    parser(const std::vector<token>& tokens, StoragePolicy_& ar) : _m_arenas{ar}, _m_tokens{tokens}, _m_fsm{_m_tokens} {
         this->initialize_lookups();
     };
-    parser(std::vector<token>&& tokens) : _m_arenas{}, _m_tokens{std::move(tokens)}, _m_fsm{_m_tokens} {
+    parser(std::vector<token>&& tokens, StoragePolicy_& ar) : _m_arenas{ar}, _m_tokens{std::move(tokens)}, _m_fsm{_m_tokens} {
         this->initialize_lookups();
     };
-    parser(const parser& o) = default;
+    parser(const parser&) = delete;
+    parser& operator=(const parser&) = delete;
     parser(parser&&) = default;
-    parser& operator=(parser&&) = default;
-    parser& operator=(const parser&) = default;
+    parser& operator=(parser&&) = delete;
     parser() = delete;
     ~parser() = default;
 

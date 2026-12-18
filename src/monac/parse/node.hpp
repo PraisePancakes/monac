@@ -24,11 +24,11 @@ EXPR_NODE_LIST
 #undef X
 
 #define STMT_NODE_LIST \
-    S(function_s)      \
     S(expr_s)          \
     S(if_s)            \
     S(block_s)         \
     S(decl_s)          \
+    S(func_s)          \
     S(declarator_s)
 
 #define S(t) struct t;
@@ -105,6 +105,13 @@ struct if_s {
 
 struct block_s {
     std::vector<stmt_t> statements;
+};
+
+struct func_s {
+    expr_t ident;
+    std::vector<stmt_t> parameters;
+    no_own_ref<decl_type> type;
+    stmt_t body;
 };
 
 };  // namespace monac::semantic

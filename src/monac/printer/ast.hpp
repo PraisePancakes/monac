@@ -138,6 +138,7 @@ class ast_printer {
                            append_line("</DECLARATION_NODE>", depth);
                        },
                        [this, depth](const declarator_s* declarator) {
+                           if (!declarator) return;
                            append_line("<DECLARATOR_NODE>", depth);
                            visit_expr(declarator->ident);
                            append_line("[TYPE_BINDING]", depth);
@@ -167,8 +168,20 @@ class ast_printer {
                                append_line("</ELSE_NODE>", depth);
                            }
                        },
-                       [this, depth](const function_s* func) {
-
+                       [this, depth](const func_s* func) {
+                           append_line("<FUNCTION_NODE>", depth);
+                           append_line("[FUNCTION NAME]", depth);
+                           visit_expr(func->ident, depth);
+                           append_line("[FUNCTION PARAMS]", depth);
+                           for (auto i{0uz}; i < func->parameters.size(); i++) {
+                               append_line(std::format("Parameter {}:", i), depth);
+                               visit_stmt(func->parameters[i], depth);
+                           }
+                           append_line("[FUNCTION RETURN TYPE]", depth);
+                           visit_type(*func->type, depth);
+                           append_line("[FUNCTION BODY]", depth);
+                           visit_stmt(func->body, depth);
+                           append_line("</FUNCTION_NODE>", depth);
                        },
                        [this, depth](const block_s* blck) {
                            append_line("<BLOCK_NODE>", depth);
