@@ -17,7 +17,8 @@ namespace monac::semantic {
     X(postfix_unary_e) \
     X(assignment_e)    \
     X(group_e)         \
-    X(call_e)
+    X(call_e)          \
+    X(subscript_e)
 
 #define X(t) struct t;
 EXPR_NODE_LIST
@@ -78,6 +79,11 @@ struct assignment_e {
 };
 struct call_e {
     expr_t callee;
+    std::vector<expr_t> args;
+};
+
+struct subscript_e {
+    expr_t outer;
     std::vector<expr_t> args;
 };
 

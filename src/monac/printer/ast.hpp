@@ -70,6 +70,15 @@ class ast_printer {
                            }
                            append_line("</CALL_NODE>", depth);
                        },
+                       [this, depth](const subscript_e* se) {
+                           append_line("<SUBSCRIPT_NODE>", depth);
+                           visit_expr(se->outer, depth);
+                           for (auto i{0uz}; i < se->args.size(); i++) {
+                               append_line(std::format("arg {}", i), depth);
+                               visit_expr(se->args[i], depth + 1);
+                           }
+                           append_line("</SUBSCRIPT_NODE>", depth);
+                       },
                        [this, depth](const assignment_e* ass) {
                            // yes the param is named ass -_-
                            append_line("<ASSIGNMENT_NODE>", depth);

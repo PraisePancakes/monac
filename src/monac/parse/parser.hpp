@@ -10,12 +10,11 @@ namespace monac::semantic {
 using tk_t = token::TOKEN_TYPE;
 
 template <typename Storage>
-concept move_aware_storage = !std::is_copy_constructible_v<Storage> &&
-                             !std::is_copy_assignable_v<Storage> && requires(Storage&& storage) {
-                                 { std::forward<Storage>(storage).template make<int>(42) } -> std::same_as<int*>;
-                             };
+concept storage_like = requires(Storage&& storage) {
+    { std::forward<Storage>(storage).template make<int>(42) } -> std::same_as<int*>;
+};
 
-template <move_aware_storage StoragePolicy_>
+template <storage_like StoragePolicy_>
 class parser final {
     enum class BINDING_POWER {
         DEFAULT = 0,
@@ -32,6 +31,7 @@ class parser final {
         ADDITIVE,
         MULTIPLICATIVE,
         UNARY,
+        SUBSCRIPT,
         CALL,
         MEMBER,
         PRIMARY
@@ -105,7 +105,9 @@ class parser final {
                         std::make_pair(tk_t::TK_EQ, BINDING_POWER::ASSIGNMENT),
                         std::make_pair(tk_t::TK_PLUS_EQ, BINDING_POWER::ASSIGNMENT),
                         std::make_pair(tk_t::TK_MINUS_EQ, BINDING_POWER::ASSIGNMENT));
+
         set_led(tk_t::TK_LPAREN, BINDING_POWER::CALL, std::bind(&parser::call, this, std::placeholders::_1, std::placeholders::_2));
+        set_led(tk_t::TK_LBRACE, BINDING_POWER::SUBSCRIPT, std::bind(&parser::subscript, this, std::placeholders::_1, std::placeholders::_2));
 
         initialize_prfix_unary_nuds(tk_t::TK_BANG,
                                     tk_t::TK_MINUS,
@@ -163,6 +165,19 @@ class parser final {
         }
         report("unexpected literal type");
         return std::monostate{};
+    };
+
+    expr_t subscript(expr_t lhs, [[maybe_unused]] BINDING_POWER bp) {
+        auto lbrace = _m_fsm.match("expected opening brace '[' in subscript expression", tk_t::TK_LBRACE);
+        if (!lbrace) report(lbrace.error());
+        std::vector<expr_t> args;
+        if (!_m_fsm.match(tk_t::TK_RBRACE)) {
+            do args.push_back(expr(BINDING_POWER::ASSIGNMENT));
+            while (_m_fsm.match(tk_t::TK_COMMA));
+            auto close = _m_fsm.match("expected closing brace ']' in subscript expression", tk_t::TK_RBRACE);
+            if (!close) report(close.error());
+        };
+        return _m_arenas.template make<subscript_e>(lhs, std::move(args));
     };
 
     expr_t call(expr_t lhs, [[maybe_unused]] BINDING_POWER bp) {
