@@ -46,7 +46,7 @@ struct compilation_context final {
     [[nodiscard]] std::string normalized() const noexcept { return _m_normalized; };
     [[nodiscard]] monac::prep::prep_info preprocessed() const noexcept { return _m_preprocessed; };
     [[nodiscard]] std::vector<monac::semantic::token> tokens() const noexcept { return _m_tokens; };
-    [[nodiscard]] std::optional<std::vector<monac::semantic::stmt_t>> ast() const noexcept { return _m_ast; };
+    [[nodiscard]] std::vector<monac::semantic::stmt_t> ast() const noexcept { return _m_ast; };
     [[nodiscard]] std::filesystem::path source_path() const noexcept { return _m_source_path; };
     [[nodiscard]] std::string source() const noexcept { return _m_source; };
     [[nodiscard]] memory::arena_list& arenas() { return _m_arenas; };
@@ -63,7 +63,7 @@ struct compilation_context final {
     std::string _m_normalized;
     monac::prep::prep_info _m_preprocessed;
     std::vector<monac::semantic::token> _m_tokens;
-    std::optional<std::vector<monac::semantic::stmt_t>> _m_ast;
+    std::vector<monac::semantic::stmt_t> _m_ast;
 };
 
 class stage {
@@ -114,16 +114,22 @@ class lexer_stage final : public stage {
         return std::format("Lexer {} with contents:\n{}\n", this->ctx.source_path().c_str(), ctx.tokens());
     };
 };
+struct parse_error_package : private std::exception {
+    std::vector<std::string> _m_errors;
+    parse_error_package(const std::vector<std::string>& s) : _m_errors{s} {};
+};
 class parser_stage final : public stage {
    public:
     parser_stage(compilation_context& ctx) : stage(ctx) {};
     void execute() override {
         monac::semantic::parser parser{this->ctx.tokens(), this->ctx.arenas()};
-        ctx.set_ast(parser.process());
+        auto parsed = parser.process();
+        if (!parsed) throw parse_error_package(parsed.error());
+        ctx.set_ast(parsed.value());
     }
 
     [[nodiscard]] std::string info() const noexcept override {
-        printer::ast_printer printer{ctx.ast().value()};
+        printer::ast_printer printer{ctx.ast()};
         return std::format("Parsed AST {} with contents:\n{}\n", this->ctx.source_path().c_str(), printer.as_string());
     };
 };
@@ -170,14 +176,20 @@ class compilation_pipeline {
         while (!_m_process_q.empty()) {
             auto f = std::move(_m_process_q.front());
             _m_process_q.pop();
-            f->execute();
+            try {
+                f->execute();
+            } catch (const parse_error_package& perr) {
+                glob::log(glob::log_info::LOG_TYPE::ERROR, "PARSING STAGE ERROR", std::cerr);
+                for (const auto& err : perr._m_errors) glob::log(glob::log_info::LOG_TYPE::ERROR, err, std::cerr);
+                return EXIT_FAILURE;
+            };
             if (pipeline_short_circuit())
                 out_stream << f->info();
             if (!pipeline_short_circuit() && _m_process_q.empty())
                 out_stream << f->info();
         }
         if (_m_cli_info.flags.is_set(cli::CLI_FLAGS::FLAG_OUTPUT)) {
-            const std::string io_error = std::format("Error opening file for I/O: {}\n", _m_cli_info.output.c_str());
+            const std::string io_error = std::format("Error opening file for MONAC I/O: {}\n", _m_cli_info.output.c_str());
             std::ofstream ofs{_m_cli_info.output};
             if (!ofs.is_open()) return (glob::log(glob::log_info::LOG_TYPE::FATAL, io_error, std::cerr), EXIT_FAILURE);
             ofs << out_stream.rdbuf();

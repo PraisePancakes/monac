@@ -14,6 +14,22 @@ concept storage_like = requires(Storage&& storage) {
     { std::forward<Storage>(storage).template make<int>(42) } -> std::same_as<int*>;
 };
 
+class parse_error final : public std::exception {
+    std::string _m_what;
+
+   public:
+    parse_error() : _m_what{""} {};
+    parse_error(const parse_error&) = default;
+    parse_error(parse_error&&) = default;
+    parse_error& operator=(const parse_error&) = default;
+    parse_error& operator=(parse_error&&) = default;
+    ~parse_error() = default;
+    parse_error(const std::string& what, unsigned int x, unsigned int y) : _m_what{std::format("[MONAC-PARSER-ERROR]: {} at line {}:{}", what, y, x)} {};
+    [[nodiscard]] const char* what() const noexcept override {
+        return _m_what.c_str();
+    };
+};
+
 template <storage_like StoragePolicy_>
 class parser final {
     enum class BINDING_POWER {
@@ -44,8 +60,10 @@ class parser final {
     StoragePolicy_& _m_arenas;
     std::vector<token> _m_tokens;
     worm_machine<std::vector<token>> _m_fsm;
+    std::vector<std::string> _m_errors;
+
     void report(const std::string& str) {
-        throw std::runtime_error(std::format("{} at line {}:{}", str, _m_fsm.peek_prev().location.y, _m_fsm.peek_prev().location.x));
+        throw parse_error(str, _m_fsm.peek_prev().location.x, _m_fsm.peek_prev().location.y);
     }
     void set_led(tk_t token, BINDING_POWER bp, led_fn_t handler) {
         bp_lu[token] = bp;
@@ -316,9 +334,10 @@ class parser final {
         auto lc = _m_fsm.match("expected left curly '{' on block statement", tk_t::TK_LCURL);
         if (!lc) report(lc.error());
         auto stmts = process();
+        if (!stmts) report("Error parsing scope");
         auto rc = _m_fsm.match("expected closing curly '}' on block statement", tk_t::TK_RCURL);
         if (!rc) report(rc.error());
-        return _m_arenas.template make<block_s>(stmts);
+        return _m_arenas.template make<block_s>(stmts.value());
     };
 
     stmt_t statement() {
@@ -367,6 +386,9 @@ class parser final {
         if (!semi) report(semi.error());
         return _m_arenas.template make<expr_s>(expression);
     }
+    void panic() {
+        while (!_m_fsm.is_end() && !_m_fsm.match(tk_t::TK_SEMI)) _m_fsm.advance();
+    };
 
    public:
     parser(const std::vector<token>& tokens, StoragePolicy_& ar) : _m_arenas{ar}, _m_tokens{tokens}, _m_fsm{_m_tokens} {
@@ -382,10 +404,16 @@ class parser final {
     parser() = delete;
     ~parser() = default;
 
-    std::vector<stmt_t> process() {
+    std::expected<std::vector<stmt_t>, std::vector<std::string>> process() {
         std::vector<stmt_t> res{};
         while (!_m_fsm.is_end() && !_m_fsm.is(tk_t::TK_RCURL))
-            res.push_back(statement());
+            try {
+                res.push_back(statement());
+            } catch (const parse_error& err) {
+                _m_errors.push_back(err.what());
+                panic();
+            };
+        if (!_m_errors.empty()) return std::unexpected(_m_errors);
         return res;
     };
 };

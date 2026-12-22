@@ -32,7 +32,7 @@ bool mx_atomic_process(const std::vector<std::filesystem::path>& to_process, Pro
                 if (ifs.is_open()) {
                     std::stringstream ss;
                     ss << ifs.rdbuf();
-                    callback(ss, f);
+                    return callback(ss, f);
                 } else {
                     glob::log(glob::log_info::LOG_TYPE::FATAL, std::format("Error opening file for I/O: {}", f.c_str()), std::cerr);
                     return EXIT_FAILURE;
