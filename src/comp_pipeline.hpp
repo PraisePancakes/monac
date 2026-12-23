@@ -136,7 +136,7 @@ class parser_stage final : public stage {
         return std::format("Parsed AST {} with contents:\n{}\n", this->ctx.source_path().c_str(), printer.as_string());
     };
 };
-class compilation_pipeline {
+class compilation_pipeline final {
     cli::cli_info _m_cli_info;
     std::queue<std::unique_ptr<stage>> _m_process_q;
     compilation_context _m_ctx;
@@ -154,6 +154,12 @@ class compilation_pipeline {
     }
 
    public:
+    compilation_pipeline() = delete;
+    compilation_pipeline(const compilation_pipeline&) = delete;
+    compilation_pipeline(compilation_pipeline&&) = default;
+    compilation_pipeline& operator=(const compilation_pipeline&) = delete;
+    compilation_pipeline& operator=(compilation_pipeline&&) = default;
+    ~compilation_pipeline() = default;
     compilation_pipeline(const cli::cli_info& info, compilation_context&& context) : _m_cli_info{info}, _m_ctx{std::move(context)} {};
     void init() {
         if (!pipeline_short_circuit()) {
