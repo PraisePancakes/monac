@@ -114,9 +114,12 @@ class lexer_stage final : public stage {
         return std::format("Lexer {} with contents:\n{}\n", this->ctx.source_path().c_str(), ctx.tokens());
     };
 };
-struct parse_error_package : private std::exception {
+struct parse_error_package : public std::exception {
     std::vector<std::string> _m_errors;
     parse_error_package(const std::vector<std::string>& s) : _m_errors{s} {};
+    [[nodiscard]] const char* what() const noexcept {
+        return "PARSING STAGE ERROR";
+    };
 };
 class parser_stage final : public stage {
    public:
@@ -179,7 +182,7 @@ class compilation_pipeline {
             try {
                 f->execute();
             } catch (const parse_error_package& perr) {
-                glob::log(glob::log_info::LOG_TYPE::ERROR, "PARSING STAGE ERROR", std::cerr);
+                glob::log(glob::log_info::LOG_TYPE::ERROR, perr.what(), std::cerr);
                 for (const auto& err : perr._m_errors) glob::log(glob::log_info::LOG_TYPE::ERROR, err, std::cerr);
                 return EXIT_FAILURE;
             };
