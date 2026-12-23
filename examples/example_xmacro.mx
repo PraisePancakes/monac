@@ -7,7 +7,8 @@ import module Math;
 
 proc main(I32 x , U8** y) -> U0 {
     
-    @define X(a, b, c) a = b = c;
+    @define X(a, b, c) \     
+    a = b = c;
             LIST 
     return 0;
 

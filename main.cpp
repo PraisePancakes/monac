@@ -15,6 +15,10 @@
 #include "src/monac/printer/ast.hpp"
 #include "src/monac/printer/formats.hpp"
 #include "src/utils/directory_manager.hpp"
+#define LIST   \
+    X(1, 2, 3) \
+    X(4, 5, 6)
+
 using namespace cli;
 template <typename ProcessCallback_>
 bool mx_atomic_process(const std::vector<std::filesystem::path>& to_process, ProcessCallback_&& callback) {

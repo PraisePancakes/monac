@@ -22,7 +22,11 @@ class normalizer {
     std::string process() noexcept {
         std::string ret{""};
         while (!mona::_eof()(_m_stream)) {
-            auto skippable_parses = mona::_any(mona::_match(" "), mona::_match("\\\r\n"), mona::_match("\\\n"));
+            auto continuation = mona::_transform([](auto seq) -> std::string {
+                return " ";
+            },
+                                                 mona::_sequence(mona::_match("\\"), mona::_many_or_none(mona::_any(mona::_match(" "), mona::_match("\t"))), mona::_any(mona::_match("\r\n"), mona::_match("\n"))));
+            auto skippable_parses = mona::_any(mona::_match(" "), continuation);
             if (skippable_parses(_m_stream)) {
                 while (skippable_parses(_m_stream)) {
                 };
