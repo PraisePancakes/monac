@@ -114,7 +114,7 @@ struct block_s {
 };
 
 struct func_s {
-    expr_t ident;
+    no_own_ref<identifier_e> ident;
     std::vector<stmt_t> parameters;
     no_own_ref<decl_type> type;
     stmt_t body;

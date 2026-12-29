@@ -213,7 +213,7 @@ class parser final {
 
     expr_t expr(BINDING_POWER bp = BINDING_POWER::DEFAULT) {
         auto curr = _m_fsm.peek();
-        if (!nud_lu.contains(curr.type)) report("expected null denotated expression");
+        if (!nud_lu.contains(curr.type)) report("expected primary or null denotated expression");
         auto left = nud_lu[curr.type]();
         while (bp_lu[_m_fsm.peek().type] > bp) {
             auto curr = _m_fsm.peek();
@@ -379,7 +379,7 @@ class parser final {
             auto type = _m_arenas.template make<decl_type>(get_type());
             auto body = statement();
             if (!std::holds_alternative<block_s*>(body)) report("expected block statement for function body");
-            return _m_arenas.template make<func_s>(ident, params_list, type, body);
+            return _m_arenas.template make<func_s>(std::get<identifier_e*>(ident), params_list, type, body);
         };
         auto expression = expr();
         auto semi = _m_fsm.match("expected semicolon", tk_t::TK_SEMI);
