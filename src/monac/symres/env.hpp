@@ -14,23 +14,23 @@ class environment final {
 
    public:
     environment() : _m_parent{nullptr}, _m_children{}, _m_symbols{} {};
-    environment(const environment&) = default;
+    environment(const environment&) = delete;
     environment(environment&&) = default;
-    environment& operator=(const environment&) = default;
+    environment& operator=(const environment&) = delete;
     environment& operator=(environment&&) = default;
     ~environment() = default;
 
-    environment* get(const K_ key) const noexcept {
+    environment* get(const K_ key) noexcept {
         if (_m_symbols.contains(key)) return this;
         environment* current = this;
         if (current->_m_parent) {
-            current = _m_parent;
+            current = _m_parent.get();
             return get(key);
         }
         return nullptr;
     };
 
-    bool is_visible_symbol(const K_ key) const noexcept {
+    bool is_visible_symbol(const K_ key) noexcept {
         const environment* found = get(key);
         return found;
     };

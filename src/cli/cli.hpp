@@ -26,7 +26,6 @@ class cli_except final : public std::exception {
     ~cli_except() = default;
 };
 
-
 struct cli_info final {
     std::vector<std::filesystem::path> all_paths;
     std::filesystem::path output;
@@ -99,6 +98,10 @@ class args final {
 
     void parse_FLAG_AST() {
         _m_info.flags.set_flag(CLI_FLAGS::FLAG_AST);
+    }
+
+    void parse_FLAG_SYM() {
+        _m_info.flags.set_flag(CLI_FLAGS::FLAG_SYM);
     }
 
     void parse_command() {

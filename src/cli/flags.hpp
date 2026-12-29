@@ -8,7 +8,8 @@ namespace cli {
     X(FLAG_NORM, "norm", 'N', 1 << 5)       \
     X(FLAG_PREP, "prep", 'P', 1 << 6)       \
     X(FLAG_LEX, "lex", 'l', 1 << 7)         \
-    X(FLAG_AST, "ast", 'p', 1 << 8)
+    X(FLAG_AST, "ast", 'p', 1 << 8)         \
+    X(FLAG_SYM, "sym", 's', 1 << 9)
 
 enum class CLI_FLAGS : u32 {
 #define X(e, _, __, v) e = v,

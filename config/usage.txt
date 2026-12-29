@@ -8,6 +8,7 @@ Options:
     --prep                                      (-P)    Dumps expanded preprocessed file into to output or stdout.                                   
     --lex                                       (-l)    Dumps monac tokens from input file to output or stdout.
     --ast                                       (-p)    Dumps monac ast from input file to output or stdout.
+    --sym                                       (-s)    Dumps generated symbol table from input file to output or stdout.
     --asm                                       (-a)    Dumps generated assembly from input file to output or stdout.
     --output <exectuable_name>                  (-o)    Place the output of the compilation into a file by the name <executable_name>, defaults to "default".
 
