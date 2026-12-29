@@ -160,11 +160,11 @@ class parser final {
     }
 
     expr_t primary() {
-        auto prim = _m_fsm.match_any("expected literal", tk_t::TK_IDENTIFIER, tk_t::TK_STRING_LIT, tk_t::TK_CHAR_LIT, tk_t::TK_FLOATING_POINT, tk_t::TK_INTEGER, tk_t::TK_LPAREN);
+        auto prim = _m_fsm.match_any("expected literal or identifier", tk_t::TK_IDENTIFIER, tk_t::TK_STRING_LIT, tk_t::TK_CHAR_LIT, tk_t::TK_FLOATING_POINT, tk_t::TK_INTEGER, tk_t::TK_LPAREN);
         if (!prim) report(std::format("{} where {} ", prim.error(), _m_fsm.peek_prev().value));
         switch (prim.value().type) {
             case tk_t::TK_IDENTIFIER:
-                return _m_arenas.template make<identifier_e>(prim.value().value);
+                return _m_arenas.template make<identifier_e>(prim.value());
             case tk_t::TK_INTEGER:
                 return _m_arenas.template make<literal_e>(std::stoi(prim.value().value));
             case tk_t::TK_FLOATING_POINT:
@@ -305,16 +305,16 @@ class parser final {
         auto ident = primary();
         if (!std::holds_alternative<identifier_e*>(ident)) report("expected identifier for declaration");
         if (_m_fsm.match(tk_t::TK_EQ))
-            return _m_arenas.template make<declarator_s>(type_to_bind, ident, expr());
-        return _m_arenas.template make<declarator_s>(type_to_bind, ident, std::nullopt);
+            return _m_arenas.template make<declarator_s>(type_to_bind, std::get<identifier_e*>(ident), expr());
+        return _m_arenas.template make<declarator_s>(type_to_bind, std::get<identifier_e*>(ident), std::nullopt);
     };
     stmt_t decl(bool IN_LIST_CONTEXT = true) {
         auto* type = _m_arenas.template make<decl_type>(get_type());
-        std::vector<stmt_t> decl_list;
-        decl_list.push_back(declarator(type));
+        std::vector<declarator_s*> decl_list;
+        decl_list.push_back(std::get<declarator_s*>(declarator(type)));
         if (IN_LIST_CONTEXT)
             while (_m_fsm.match(tk_t::TK_COMMA)) {
-                decl_list.push_back(declarator(type));
+                decl_list.push_back(std::get<declarator_s*>(declarator(type)));
             }
         return _m_arenas.template make<decl_s>(type, std::move(decl_list));
     };

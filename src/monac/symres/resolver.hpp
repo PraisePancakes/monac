@@ -3,10 +3,30 @@
 #include "../parse/node.hpp"
 #include "env.hpp"
 namespace monac::semantic {
+
+class resolution_error final : public std::exception {
+    std::string _m_what;
+
+   public:
+    resolution_error() : _m_what{""} {};
+    resolution_error(const resolution_error&) = default;
+    resolution_error(resolution_error&&) = default;
+    resolution_error& operator=(const resolution_error&) = default;
+    resolution_error& operator=(resolution_error&&) = default;
+    ~resolution_error() = default;
+    resolution_error(const std::string& what, unsigned int x, unsigned int y) : _m_what{std::format("[MONAC-RESOLUTION-ERROR]: {} at line {}:{}", what, y, x)} {};
+    [[nodiscard]] const char* what() const noexcept override {
+        return _m_what.c_str();
+    };
+};
 class symbol_resolver {
     std::vector<stmt_t> _m_statements;
     environment<std::string, stmt_t> _m_symbol_table;
     std::vector<std::string> _m_errors;
+
+    void report(const std::string& str, const token tok) {
+        throw resolution_error(str, tok.location.x, tok.location.y);
+    }
     void process_expression(const expr_t& e) {
         std::visit(utils::overload{
                        [](const literal_e* lit) {},
@@ -14,7 +34,8 @@ class symbol_resolver {
                        [](const binary_e* bin) {},
                        [](const prefix_unary_e* prefix) {},
                        [](const postfix_unary_e* pofix) {},
-                       [](const assignment_e* ass) {},
+                       [this](const assignment_e* ass) {
+                       },
                        [](const group_e* group) {},
                        [](const call_e* call) {},
                        [](const subscript_e* subs) {},
@@ -34,16 +55,16 @@ class symbol_resolver {
                        },
                        [](const func_s* function_statement) {},
                        [this, &s](const declarator_s* declarator_statement) {
-                           auto* identifier = std::get<identifier_e*>(declarator_statement->ident);
+                           auto* identifier = declarator_statement->ident;
                            if (!identifier) {
-                               this->_m_errors.push_back("Unidentifiable symbol");
+                               report(std::format("Unidentifiable symbol {}", identifier->ident.value), identifier->ident);
                                return;
                            }
-                           if (_m_symbol_table.is_visible_symbol(identifier->ident)) {
-                               this->_m_errors.push_back("Redefinition of identifier");
+                           if (_m_symbol_table.is_visible_symbol(identifier->ident.value)) {
+                               report(std::format("Redefinition of identifier {}", identifier->ident.value), identifier->ident);
                                return;
                            }
-                           _m_symbol_table.insert(identifier->ident, s);
+                           _m_symbol_table.insert(identifier->ident.value, s);
                        },
                        [](const std::monostate) {}},
                    s);
@@ -59,7 +80,13 @@ class symbol_resolver {
     ~symbol_resolver() = default;
 
     std::expected<environment<std::string, stmt_t>, std::vector<std::string>> process() {
-        for (const auto& stmt : _m_statements) process_statement(stmt);
+        for (const auto& stmt : _m_statements) {
+            try {
+                process_statement(stmt);
+            } catch (const resolution_error& err) {
+                _m_errors.push_back(err.what());
+            }
+        }
         if (!_m_errors.empty()) return std::unexpected(_m_errors);
         return std::move(_m_symbol_table);
     };

@@ -53,7 +53,7 @@ struct literal_e {
 };
 
 struct identifier_e {
-    std::string ident;
+    token ident;
 };
 struct postfix_unary_e {
     token op;
@@ -93,14 +93,14 @@ struct expr_s {
 
 struct declarator_s {
     no_own_ref<decl_type> bind;
-    expr_t ident;
+    no_own_ref<identifier_e> ident;
     std::optional<expr_t> value;
 };
 
 struct decl_s {
     // eventually indexed into an (implicit) type conversion table
     no_own_ref<decl_type> type;
-    std::vector<stmt_t> decl_list;
+    std::vector<no_own_ref<declarator_s>> decl_list;
 };
 
 struct if_s {

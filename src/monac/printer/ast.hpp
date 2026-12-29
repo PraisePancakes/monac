@@ -42,7 +42,7 @@ class ast_printer {
                        },
                        [this, depth](const identifier_e* ident) {
                            append_line("<IDENTIFIER_NODE>", depth);
-                           append_line(ident->ident, depth + 1);
+                           append_line(ident->ident.value, depth + 1);
                            append_line("</IDENTIFIER_NODE>", depth);
                        },
                        [this, depth](const postfix_unary_e* pfx) {
